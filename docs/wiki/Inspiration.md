@@ -1,8 +1,8 @@
 # Inspiration: from neural networks to an agentic workflow
 
 ## The problem
-I build hobby projects with two AI agents: Claude plans and reviews, and a coding agent (Antigravity with Gemini)
-does the heavy research and coding. It worked, but kept hitting the same walls:
+I build hobby projects with a coordinator + worker split: a reasoning model plans and reviews, and a faster worker
+agent does the heavy research and coding. It worked, but kept hitting the same walls:
 
 - **Long chats got slow, expensive and forgetful.** Details from early in a chat got lost, and every new message
   cost more than the last.
@@ -14,8 +14,8 @@ does the heavy research and coding. It worked, but kept hitting the same walls:
   up in the code.
 
 ## The insight
-A language model's weights don't change while you use it. Claude doesn't learn my project, and neither does Gemini.
-Anything either of them "knows" about it has to be loaded into the chat every time.
+A language model's weights don't change while you use it. AI models don't learn your project.
+Anything they "know" about it has to be loaded into the chat every time.
 
 So the problem isn't making the AI remember. It's **designing a memory**: deciding where it lives, what goes in it,
 what gets forgotten, and how each step reads it. That's a problem neural networks have been solving for decades.
@@ -66,7 +66,7 @@ same way, so every finding gets a label: **confirmed** (proven), **unverified** 
 
 ## Where the comparison stops
 This is a design borrowed from neural networks, not a neural network. Nothing here is trained, and there are no
-gradients. Nobody learns anything automatically. Claude follows written rules about what to keep and what to cut.
+gradients. Nobody learns anything automatically. The coordinator follows written rules about what to keep and what to cut.
 
 In one way, that's the advantage: a network's memory is millions of numbers nobody can read, and this memory is
 plain text. You can read it, check it, correct it, and roll it back with git.

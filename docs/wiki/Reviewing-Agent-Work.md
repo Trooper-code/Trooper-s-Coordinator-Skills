@@ -2,7 +2,7 @@
 
 Agents are confidently wrong sometimes. The review exists so nothing unproven gets merged.
 
-## What Claude does
+## What the coordinator does
 0. **Read the report** from the agent's branch: `docs/reports/<MILESTONE>-<slug>.md`. If the agent stopped, the
    report says which stop condition and what it needs.
 1. **Check tool versions** in the report against the table in `HANDOFF.md`. A mismatch is a bug until explained.
@@ -15,17 +15,17 @@ Agents are confidently wrong sometimes. The review exists so nothing unproven ge
    - **Nitpicks**: style, naming, small cleanups.
 
 ## The budget rule
-If checking a claim needs new tracing beyond what the agent cited (roughly more than ~10 tool calls), Claude
+If checking a claim needs new tracing beyond what the agent cited (roughly more than ~10 tool calls), the coordinator
 stops and puts it in the next prompt. Reviewing is spot-checking, not redoing the work.
 
 ## After the review
-- **It works** → Claude gives you exact test steps. You test on your machine. Claude merges, tags, and records it
+- **It works** → the coordinator gives you exact test steps. You test on your machine. The coordinator merges, tags, and records it
   in the docs.
-- **It doesn't** → Claude turns the bugs and gaps into the next prompt.
+- **It doesn't** → the coordinator turns the bugs and gaps into the next prompt.
 
 ## The abandon rule
 When a branch has **failed two review rounds**, or the fix is heading the wrong way (growing workarounds, touching
-areas the milestone shouldn't), Claude stops patching:
+areas the milestone shouldn't), the coordinator stops patching:
 1. keeps the branch (renamed `abandoned/<name>` if you agree), so nothing is lost;
 2. records why in the research docs and as a Lesson in `HANDOFF.md`, and keeps any confirmed findings;
 3. writes a fresh prompt from the **last good tag**, with what was learned as known facts.
@@ -33,7 +33,7 @@ areas the milestone shouldn't), Claude stops patching:
 Patching a bad branch again and again costs more than restarting with better facts.
 
 ## When the agent stopped
-Claude doesn't redo the agent's work. It reads why it stopped (missing access, a contradicted fact, a task that
+The coordinator doesn't redo the agent's work. It reads why it stopped (missing access, a contradicted fact, a task that
 grew) and fixes that in the next prompt: grant the access, correct the fact, or split the task.
 
 ## Confirmed / unverified / wrong

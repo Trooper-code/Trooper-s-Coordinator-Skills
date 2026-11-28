@@ -6,17 +6,17 @@ index into them.** Template: [`templates/HANDOFF.md`](https://github.com/Trooper
 ## When to hand off
 - At the end of every session.
 - At the end of a review round.
-- Whenever the chat feels long. Claude should suggest it on its own.
+- Whenever the chat feels long. The coordinator should suggest it on its own.
 
 ## The switch routine
-1. Say **"update the handoff"**. Claude writes any unrecorded findings to the docs, updates `MILESTONES.md` and
+1. Say **"update the handoff"**. The coordinator writes any unrecorded findings to the docs, updates `MILESTONES.md` and
    `HANDOFF.md`, and commits.
-2. Run anything Claude asked for (logs, captures, tests).
-3. Give the coding agent its prompt.
-4. Open a new Claude chat, paste `HANDOFF.md`, and replace the last line,
+2. Run anything the coordinator asked for (logs, captures, tests).
+3. Give the coding agent its prompt (or let Antigravity dispatch the worker subagent directly).
+4. Open a new chat, paste `HANDOFF.md`, and replace the last line,
    `[Paste the coding agent's latest summary here]`, with the agent's summary.
 
-**Shortcut:** if you paste the agent's summary into the *old* chat instead, Claude puts it into `HANDOFF.md` for
+**Shortcut:** if you paste the agent's summary into the *old* chat instead, the coordinator puts it into `HANDOFF.md` for
 you, commits it, and hands you a one-line prompt for the new chat.
 
 ## What goes in HANDOFF.md
@@ -50,6 +50,6 @@ don't even paste `HANDOFF.md`, just say `Read docs/HANDOFF.md and do its "First 
 still works if your agent can't commit.
 
 ## Lessons that keep coming back
-A lesson hit a second time gets `(x2)` at the end of its line. The checker prints a note, and Claude promotes the
+A lesson hit a second time gets `(x2)` at the end of its line. The checker prints a note, and the coordinator promotes the
 lesson into `AGENTS.md`, a check script or the prompt template, then removes it from the handoff. See
 [[Long-Haul Tools]].
