@@ -2,7 +2,7 @@
 
 *The story behind this page, in plain English: [[Inspiration]].*
 
-The model's weights never change. Claude doesn't "learn" your project, and neither does Gemini. Every bit of
+The model's weights never change. AI models don't "learn" your project. Every bit of
 project memory lives in the repo, and each chat **loads** it. This page explains how that memory is laid out and
 why, using the closest match from machine learning: recurrent and memory-augmented neural networks.
 
@@ -26,7 +26,7 @@ h_t = f(x_t, h_{t-1})
 This workflow is the same loop, with a chat as one step:
 
 ```
-HANDOFF_n+1 = Claude(agent_summary_n, HANDOFF_n, research_docs)
+HANDOFF_n+1 = Coordinator(agent_summary_n, HANDOFF_n, research_docs)
 ```
 
 ```mermaid
@@ -54,7 +54,7 @@ An LSTM (Long Short-Term Memory) controls its state with three gates. Each has a
 | **Input gate** | Decides what new information gets written | Findings go into the research docs **first**, marked confirmed / unverified / wrong, with evidence. Only the current state and next step go into HANDOFF.md. |
 | **Output gate** | Decides what part of the state is exposed to the next step | "First thing to do" and the "Read first" list in agent prompts: the next step reads only what it needs. |
 
-The size budget used to be only a rule Claude was asked to follow. Since v1.3.0, `scripts/check-handoff.py`
+The size budget used to be only a rule the coordinator was asked to follow. Since v1.3.0, `scripts/check-handoff.py`
 enforces it: the forget gate has a hard limit, and dangling pointers (output-gate addresses that lead nowhere) fail
 the check.
 
@@ -71,7 +71,7 @@ a small slice in working memory.
 | Operation | Here |
 |-----------|------|
 | **Addressing** (where to read) | HANDOFF.md points at specific doc sections ("MILESTONES §4", "research/save-format.md §Header"). Prompts list exact files under "Read first". |
-| **Read** | Claude or the agent opens only the pointed-to sections. |
+| **Read** | The coordinator or the agent opens only the pointed-to sections. |
 | **Write** | Findings are written to the section they belong to, not appended as a session diary. That keeps the store addressable. |
 | **Erase** | A claim proven false is marked **wrong** and corrected where it was written. |
 
@@ -101,9 +101,9 @@ Splitting the same work into `m` chats cuts the re-read cost by about a factor o
 itself stays small. That's why the handoff has a size budget.
 
 The coordinator split saves tokens the same way. Investigations (large files, long traces, disassembly) are the
-biggest context consumers, so they run in the agent's context, not Claude's. Claude only reads the agent's
+biggest context consumers, so they run in the worker's context, not the coordinator's. The coordinator only reads the agent's
 **summary** and spot-checks it. The budget rule (~10 tool calls of new tracing, then hand it off) is a hard cap
-on how much of Claude's context a review can use.
+on how much of the coordinator's context a review can use.
 
 ## Staleness: knowing when a memory expires
 Neural memory can't tell when what it learned has stopped being true. This memory can:

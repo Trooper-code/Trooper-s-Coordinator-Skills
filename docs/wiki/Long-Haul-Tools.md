@@ -16,7 +16,7 @@ that notices when it goes stale, and a guard against publishing what you shouldn
 
 ## Release mode
 When milestones are merged and tested, say `Use agent-coordinator. Release v1.2.0.`
-1. Claude reads what changed since the last tag: the milestone log, the merged agent reports and `git log`. It
+1. The coordinator reads what changed since the last tag: the milestone log, the merged agent reports and `git log`. It
    doesn't open code.
 2. It picks the version if you didn't: a new feature is minor, fixes only is a patch, and anything that breaks how
    users use it is major. It says why in one line.
@@ -34,8 +34,8 @@ you go.
 Deep-research tools write confident, well-cited reports that are sometimes wrong. Import mode treats them as
 **leads**:
 
-| Step | What Claude does |
-|------|------------------|
+| Step | What the coordinator does |
+|------|---------------------------|
 | Split | One checkable claim per item: an offset, a format detail, a version, a behavior. Filler and opinion are dropped. |
 | Label | Every claim is **unverified**, with its source: `[unverified \| source: Gemini Deep Research 2026-11-17, citing <url>]`. |
 | Compare | Looks each topic up in the research index and reads only those sections. |
@@ -44,7 +44,7 @@ Deep-research tools write confident, well-cited reports that are sometimes wrong
 | File | New claims go into the right sections, with index lines for new topics. The raw report is saved under `docs/research/sources/` only if you want it kept. |
 | Verify | The claims the next milestone depends on go into a verify prompt: the agent proves or disproves each one and stamps the result. |
 
-Claude does at most 2–3 quick spot-checks itself. Deeper checking is the agent's job, which keeps the coordinator
+The coordinator does at most 2–3 quick spot-checks itself. Deeper checking is the agent's job, which keeps the coordinator
 cheap.
 
 ## Copyright guard
@@ -74,7 +74,7 @@ lists every fact proven on an older version:
 
     docs/research/save.md:14: proven on m3-p1 with xenia-canary 1.2.3; now 1.3.0. Re-check it.
 
-Claude adds re-checking those facts to the next prompt, and the agent re-stamps each one or marks it **wrong**.
+The coordinator adds re-checking those facts to the next prompt, and the agent re-stamps each one or marks it **wrong**.
 Emulator and tool updates are where "confirmed" offsets quietly break; this catches it the next time the
 versions are written down.
 
@@ -90,13 +90,13 @@ reopening settled questions. New facts get a new entry that supersedes the old o
 
 ## Research index
 [`research/INDEX.md`](https://github.com/Trooper-code/Trooper-s-Coordinator-Skills/blob/main/templates/research/INDEX.md) has one line per topic: a link to the file and section,
-and its status. Claude and the agent look things up there before skimming docs or code, which keeps reads small.
+and its status. The coordinator and the agent look things up there before skimming docs or code, which keeps reads small.
 `check-research.py` fails on entries that point to a missing file or heading, and lists research docs that
 aren't indexed yet. In [[Memory Model]] terms, it's the address table for the external memory.
 
 ## Lessons become rules
 A lesson that's hit a second time gets `(x2)` at the end of its line in `HANDOFF.md`. `check-handoff.py`
-prints a note for it, and Claude promotes it:
+prints a note for it, and the coordinator promotes it:
 - into `AGENTS.md`, as a rule for the agent;
 - into a check script, if it can be automated;
 - or into the prompt template.
@@ -104,7 +104,7 @@ prints a note for it, and Claude promotes it:
 Then it's removed from Lessons. Lessons stay a short list of new traps, not a growing pile of old ones.
 
 ## The check scripts
-They go in your project's `scripts/` folder, or `docs/scripts/` if you prefer: Claude, the hook and the workflows
+They go in your project's `scripts/` folder, or `docs/scripts/` if you prefer: the coordinator, the hook and the workflows
 look in both. All in [`templates/scripts/`](https://github.com/Trooper-code/Trooper-s-Coordinator-Skills/blob/main/templates/scripts). They need Python 3.9 or newer and nothing else.
 
 | Script | When | Catches |
