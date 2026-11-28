@@ -1,5 +1,25 @@
 # Changelog
 
+## v1.7.5
+Configurable reviewer sternness presets for coordinator reviews and follow-up prompt headers.
+
+### New
+- **Reviewer sternness presets.** Set `Reviewer sternness` in `docs/HANDOFF.md` under **Setup** (`gentle`, `direct`
+  default, `strict` for "Corrective Urgency", or `drill-sergeant`), or override it anytime in chat with
+  `Set reviewer sternness to strict.`. Tone applies only to the review verdict and optional top
+  `> **Review note (<level>):**` header in follow-up prompts (with an anti-apology guardrail on `strict` /
+  `drill-sergeant`), while bugs, gaps, tasks, and acceptance checks remain strictly factual. See
+  `skills/agent-coordinator/reference/reviewer-sternness.md`.
+
+### Changed
+- `templates/HANDOFF.md`: added `Reviewer sternness` under `## Setup`.
+- `README.md` and `docs/wiki/`: documented reviewer sternness presets and guardrails in `Reviewing-Agent-Work.md` and
+  `Tips-and-FAQ.md`.
+
+### Upgrading
+- Download `agent-coordinator.zip` from this release and replace your installed skill folder (e.g.
+  `~/.gemini/config/skills/agent-coordinator/`).
+
 ## v1.6.0
 Native Google Antigravity orchestration, XERJ index mode, and coordinator-agnostic docs across the README and wiki.
 
