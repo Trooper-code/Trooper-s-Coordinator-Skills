@@ -9,7 +9,7 @@ you learn is lost between chats.
 
 - **The coordinator is the brain.** Plans milestones, writes prompts, dispatches workers, reviews branches, merges
   and tags. Built to run natively in **Google Antigravity** (using built-in subagents/`/swarm` with zero copy-paste),
-  and works in Claude Code or any other skill-capable agent too.
+  and works in any other skill-capable agent too.
 - **Workers do the grunt work**: research, tracing, investigations, big fixes. In Antigravity, the coordinator spawns
   isolated worker subagents directly (`invoke_subagent` on a faster model like Flash in a shared/branched workspace);
   external coding agents (Codex, Cursor, another chat) work too.
@@ -22,8 +22,8 @@ This started from a problem every long AI project hits: **chats forget.** The lo
 pricier it gets, and the more it loses track of things said early on. Starting a new chat fixes the cost but
 throws away everything it learned. With two agents it's worse, because neither one sees what the other knows.
 
-Then I noticed something about the models themselves: **their weights never change while you use them.** Claude
-and Gemini don't learn your project. Anything they "know" about it has to be loaded into the chat every time. So
+Then I noticed something about the models themselves: **their weights never change while you use them.** AI
+models don't learn your project. Anything they "know" about it has to be loaded into the chat every time. So
 the real question wasn't how to make the model remember, but **where the memory should live, and how it should
 work.**
 
@@ -37,14 +37,14 @@ Neural networks already have good answers to that question, so I borrowed them:
 | An error in a hidden state **carries forward** into every later step. | Every finding is labeled **confirmed / unverified / wrong** with evidence, so a bad "fact" gets caught instead of spreading. |
 
 **This is a design borrowed from neural networks, not a neural network.** Nothing here is trained and nothing
-learns on its own. The "gates" are written rules and check scripts that Claude follows: plain files in your repo.
+learns on its own. The "gates" are written rules and check scripts that the coordinator follows: plain files in your repo.
 Where the comparison stops is spelled out on the
 [Inspiration](https://github.com/Trooper-code/Trooper-s-Coordinator-Skills/wiki/Inspiration#where-the-comparison-stops) wiki page.
 
 **Why this helps agentic work:**
 - **Cheaper.** A chat re-reads its whole context every turn, so cost grows with the *square* of its length. Many
   short chats linked by a small handoff cost far less than one long one.
-- **Two agents, one memory.** Claude and the coding agent read and write the same repo docs, so neither has to
+- **Two agents, one memory.** The coordinator and the coding agent read and write the same repo docs, so neither has to
   be told what the other found.
 - **Nothing is lost.** Every finding is committed. A new chat, a different model, or a stranger forking the repo
   starts from the same memory.
@@ -59,7 +59,7 @@ story behind it is on [Inspiration](https://github.com/Trooper-code/Trooper-s-Co
 
 | Skill | What it does |
 |-------|--------------|
-| [`agent-coordinator`](skills/agent-coordinator/SKILL.md) | Makes Claude act as the coordinator: sets up new or existing projects (including an `AGENTS.md` rules file tailored to your coding agent), writes self-contained prompts, reviews the agent's branches and reports (bugs → gaps → nitpicks), merges and tags. Also imports deep-research results as checkable claims and cuts releases with written notes. Keeps Claude out of context-heavy investigations. |
+| [`agent-coordinator`](skills/agent-coordinator/SKILL.md) | Turns your main chat into the coordinator: sets up new or existing projects (including an `AGENTS.md` rules file tailored to your coding agent), writes self-contained prompts, reviews the agent's branches and reports (bugs → gaps → nitpicks), merges and tags. Also imports deep-research results as checkable claims and cuts releases with written notes. Keeps the coordinator out of context-heavy investigations. |
 | [`project-handoff`](skills/project-handoff/SKILL.md) | Ends a session cleanly: writes every finding to the repo docs, rewrites a short `docs/HANDOFF.md`, checks it with `check-handoff.py`, and commits, so the next chat starts with full context from one small file. |
 
 They work on their own, but they're built to be used together.
@@ -105,8 +105,8 @@ purpose and start the next one from `docs/HANDOFF.md`.
 ```mermaid
 flowchart TD
     S1["1. In the old chat, you say: update the handoff"]
-    S2["2. Claude writes new findings to the docs, rewrites HANDOFF.md,<br/>writes the agent's next prompt, and commits"]
-    S3["3. You run anything Claude asked for: logs, captures, tests"]
+    S2["2. The coordinator writes new findings to the docs, rewrites HANDOFF.md,<br/>writes the agent's next prompt, and commits"]
+    S3["3. You run anything the coordinator asked for: logs, captures, tests"]
     S4["4. You give the coding agent its one-line prompt"]
     S5["5. The agent works on its branch and commits its report<br/>to docs/reports/"]
     Q{"6. Can the new chat read your repo?"}
@@ -114,17 +114,17 @@ flowchart TD
     O1["No: paste HANDOFF.md into the new chat"]
     S7["7. The new chat follows 'First thing to do':<br/>read the agent's report, review its branch, test steps,<br/>merge or next prompt"]
     S1 --> S2 --> S3 --> S4 --> S5 --> Q
-    Q -->|"Claude Code / connected folder"| N1 --> S7
-    Q -->|"Claude app, no repo access"| O1 --> S7
+    Q -->|"Antigravity / connected folder"| N1 --> S7
+    Q -->|"Web / chat app, no repo access"| O1 --> S7
 ```
 
 **When to hand off**
 - At the end of every work session.
 - After each review round (step 6 above), before the agent starts the next prompt.
-- Whenever the chat feels long or slow. Claude should suggest it on its own.
+- Whenever the chat feels long or slow. The coordinator should suggest it on its own.
 
 **How to do it**
-1. In the old chat, say **"update the handoff"**. Claude records anything not yet in the docs, rewrites
+1. In the old chat, say **"update the handoff"**. The coordinator records anything not yet in the docs, rewrites
    `HANDOFF.md`, runs `scripts/check-handoff.py` (size, sections, broken paths), and commits. It tells you what to
    run (logs, captures) and gives you the agent's next prompt line.
 2. Run what it asked for, and give the agent its prompt.
@@ -133,7 +133,7 @@ flowchart TD
 4. The new chat reads the docs `HANDOFF.md` points to, reads the agent's report from its branch, then does its
    **First thing to do**: usually reviewing that report.
 
-**If your agent can't commit a report** (no git access, say), paste its summary into the old chat instead. Claude
+**If your agent can't commit a report** (no git access, say), paste its summary into the old chat instead. The coordinator
 puts it at the bottom of `HANDOFF.md`, commits, and gives you the one-line starter for the new chat.
 
 **What's in `HANDOFF.md`** (template: [`templates/HANDOFF.md`](templates/HANDOFF.md))
@@ -165,13 +165,13 @@ so it's read either way. It holds the rules that never change between tasks:
   line endings.
 - **Never:** merge or tag, commit copyrighted or third-party files, or touch real user data, logs or ports in tests.
 - **Tool versions**, **stop conditions** and the **report format** (below).
-- **Agent-specific constraints.** When you name your coding agent, Claude writes a section just for that app:
-  - how it loads rules (if it reads a different file, like `GEMINI.md` or `.cursor/rules/`, Claude adds a pointer
+- **Agent-specific constraints.** When you name your coding agent, the coordinator writes a section just for that app:
+  - how it loads rules (if it reads a different file, like `GEMINI.md` or `.cursor/rules/`, the coordinator adds a pointer
     there);
   - which of its tools to use for what;
   - permission limits for high-privilege tools (e.g. a reverse-engineering toolkit stays read-only on game files);
   - known quirks.
-  Claude asks which tools you actually have rather than guessing, and marks anything it isn't sure of as unverified.
+  The coordinator asks which tools you actually have rather than guessing, and marks anything it isn't sure of as unverified.
 
 Because the standing rules live in one file, prompts only carry what's specific to their task. They're shorter, and
 a rule can't be forgotten in one of them.
@@ -180,7 +180,7 @@ a rule can't be forgotten in one of them.
 
 When the agent finishes (or stops), it writes `docs/reports/<MILESTONE>-<slug>.md` and commits it on its branch
 (format: [`templates/REPORT.md`](templates/REPORT.md)): status, tool versions, what changed, findings with evidence,
-test output, and open questions. Claude reads it straight from the branch, so you don't copy-paste summaries
+test output, and open questions. The coordinator reads it straight from the branch, so you don't copy-paste summaries
 between apps, and the report merges into the repo's history with the branch.
 
 ### Stop conditions and the abandon rule
@@ -191,28 +191,28 @@ The agent **stops and reports** instead of burning quota when:
 - what it finds contradicts a fact marked confirmed;
 - the task turns out much bigger than the prompt expected.
 
-Each prompt can add its own stop conditions. On review, Claude decides what the agent needs and writes that into
+Each prompt can add its own stop conditions. On review, the coordinator decides what the agent needs and writes that into
 the next prompt, rather than redoing the work.
 
-When a branch **fails two review rounds** or is heading the wrong way, Claude abandons it instead of patching
+When a branch **fails two review rounds** or is heading the wrong way, the coordinator abandons it instead of patching
 again. It keeps the branch for reference, records why as a lesson, keeps any confirmed findings, and writes a fresh
 prompt from the **last good tag**.
 
 ### Tool versions
 
 `HANDOFF.md` has a **Tool versions** table: compiler, SDK, emulator, loaders, mods, whatever a mismatch could break.
-The agent records the versions it used in its report, and Claude checks them first on review. A mismatch is treated
+The agent records the versions it used in its report, and the coordinator checks them first on review. A mismatch is treated
 as a bug until explained. Version mismatches are one of the most common causes of "works on my machine" bugs.
 
 ### The check scripts
 
-Seven small scripts in [`templates/scripts/`](templates/scripts) go in your project's `scripts/` folder. Claude runs
+Seven small scripts in [`templates/scripts/`](templates/scripts) go in your project's `scripts/` folder. The coordinator runs
 them at the right moments, and you can run them yourself. They need Python 3.9 or newer and nothing else, and each
 problem they print says how to fix it.
 
 | Script | When it runs | What it catches |
 |--------|--------------|-----------------|
-| `check-prompt.py` | after Claude writes an agent prompt | missing sections, `AGENTS.md` not first, unlabeled facts, leftover placeholders |
+| `check-prompt.py` | after the coordinator writes an agent prompt | missing sections, `AGENTS.md` not first, unlabeled facts, leftover placeholders |
 | `check-report.py` | first step of every review | no status, a stop with no reason, findings without a label or evidence, tests without output |
 | `check-research.py` | on review, and when tool versions change | facts proven on older tool versions; broken research index entries |
 | `check-handoff.py` | before every handoff commit | over budget, missing sections, dead paths; lessons that should become rules |
@@ -226,7 +226,7 @@ Back after a week? Ask for a status instead of starting a full session:
 ```
 Use agent-coordinator. Status.
 ```
-Claude reads only `MILESTONES.md` and `HANDOFF.md` and answers in about five lines: where things stand, who's on
+The coordinator reads only `MILESTONES.md` and `HANDOFF.md` and answers in about five lines: where things stand, who's on
 what, the last test result, and what's next.
 
 ## Built for the long haul
@@ -236,7 +236,7 @@ what, the last test result, and what's next.
 ```
 Use agent-coordinator. Release v1.4.0.
 ```
-Claude:
+The coordinator:
 - collects what changed since the last tag from the milestone board, the merged agent reports and the git log;
 - writes the `CHANGELOG.md` entry for your users, with an Upgrading section when they need to do something;
 - tags the release, or hands you the two commands if it can't push tags.
@@ -251,7 +251,7 @@ are released the same way.
 Use agent-coordinator. Import research:
 <paste the Gemini Deep Research / ChatGPT / Perplexity results>
 ```
-Claude splits the report into individual claims and files them in the right research sections, each labeled
+The coordinator splits the report into individual claims and files them in the right research sections, each labeled
 **unverified** with its source.
 - A claim that **contradicts a confirmed fact** is listed as a conflict for you, never filed as true.
 - A claim that matches a known fact adds a source to it instead of making a duplicate.
@@ -278,7 +278,7 @@ A confirmed finding records what it was proven on:
 Save header is 0x40 bytes. [confirmed @ m3-p1 | xenia-canary=1.2.3, dotnet=8.0.1]
 ```
 When the Tool versions table in `HANDOFF.md` changes (a new emulator build, say), `check-research.py` lists every
-fact proven on the old version, and Claude puts re-checking them into the next prompt. "Confirmed" stays true
+fact proven on the old version, and the coordinator puts re-checking them into the next prompt. "Confirmed" stays true
 across updates, instead of quietly going stale.
 
 ### Decisions log and research index
@@ -287,19 +287,19 @@ across updates, instead of quietly going stale.
   rejected, why, and what would change the answer. New chats read it instead of reopening settled questions, and
   new facts get a new entry rather than a rewrite of history.
 - [`docs/research/INDEX.md`](templates/research/INDEX.md) has one line per research topic, linking to its file and
-  section. Claude and the agent look things up there first instead of skimming every doc, and `check-research.py`
+  section. The coordinator and the agent look things up there first instead of skimming every doc, and `check-research.py`
   catches entries that point nowhere.
 
 ### Lessons become rules
 
-A lesson hit a second time gets `(x2)` in `HANDOFF.md`. The handoff checker flags it, and Claude moves it into
+A lesson hit a second time gets `(x2)` in `HANDOFF.md`. The handoff checker flags it, and the coordinator moves it into
 `AGENTS.md`, a check script or the prompt template. The Lessons list stays short, and fixed problems stay fixed.
 
 ### Agent profiles
 
 [`templates/agents/`](templates/agents) has ready-made agent-specific sections for **Antigravity**, **Codex**,
-**Claude Code** and **Cursor**, plus a generic one to fill in. Each says how that agent loads rules, its tools, its
-permission limits and its quirks, with every fact labeled confirmed or unverified. Claude starts from the profile
+and **Cursor**, plus a generic one to fill in. Each says how that agent loads rules, its tools, its
+permission limits and its quirks, with every fact labeled confirmed or unverified. The coordinator starts from the profile
 instead of asking from scratch. Profiles for other agents are welcome as pull requests.
 
 ## The memory model
@@ -313,14 +313,14 @@ tiers that work like the memory in a recurrent neural network:
 | Short-term state | `docs/HANDOFF.md` | ~100 lines | an RNN/LSTM hidden state passed to the next step |
 | Long-term memory | research docs, `MILESTONES.md` | unbounded, versioned | external memory (Neural Turing Machine, RAG) |
 
-Each chat is one time step: `HANDOFF(n+1) = Claude(agent_summary(n), HANDOFF(n), research_docs)`. The handoff
+Each chat is one time step: `HANDOFF(n+1) = Coordinator(agent_summary(n), HANDOFF(n), research_docs)`. The handoff
 rules map onto an LSTM's gates: a size budget and pruning (**forget**), findings written to the research docs first
 (**input**), and "First thing to do" / "Read first" lists that expose only what the next step needs (**output**).
 
 **Why it saves tokens:** a chat re-reads its whole context every turn, so a chat of `N` turns costs about
 `k·N²/2` input tokens. That grows with the square of its length. Splitting the same work into `m` handoff-linked
 chats cuts that to about `k·N²/(2m)`. Investigations, the biggest context consumers, run in the agent's context,
-and Claude only reads summaries.
+and the coordinator only reads summaries.
 
 **Why it stays correct:** every finding is labeled **confirmed**, **unverified** or **wrong**, with evidence.
 That stops one bad "fact" from being carried into every later session, the same way an error in a hidden state
@@ -338,17 +338,12 @@ the wiki.
 Installing from a clone instead? Copy each folder from `skills/`, then copy the repo's `templates/` folder into each
 one (e.g. `~/.gemini/config/skills/agent-coordinator/templates/`).
 
-**Claude Code:** unzip each skill's `.zip` from the
-[latest release](https://github.com/Trooper-code/Trooper-s-Coordinator-Skills/releases/latest) into
-`~/.claude/skills/` (all your projects) or `<your-project>/.claude/skills/` (one project).
-
-**Claude apps (claude.ai / desktop / mobile):** download a skill's `.zip` from the
-[latest release](https://github.com/Trooper-code/Trooper-s-Coordinator-Skills/releases/latest), then in Claude go to
-**Customize → Skills → + → Create skill → Upload a skill** and pick the zip. Do it once per skill. Uploaded skills
-are private to your account; check each one is switched on in that list.
+**Other skill-capable agents:** unzip or upload each skill's `.zip` from the
+[latest release](https://github.com/Trooper-code/Trooper-s-Coordinator-Skills/releases/latest) into your agent's skills
+directory.
 
 **Already have a skill with the same name?** Rename the folder and the `name:` line in its `SKILL.md` first, or
-the two will clash. Skill names can't contain "claude" or "anthropic".
+the two will clash.
 
 ## Where everything goes
 
@@ -362,9 +357,6 @@ adopt; this table is for when you set things up by hand or want to check.
 |---------|---------------------|
 | Antigravity, every project | `~/.gemini/config/skills/agent-coordinator/` and `~/.gemini/config/skills/project-handoff/` (Windows: `%USERPROFILE%\.gemini\config\skills\`) |
 | Antigravity, one project | `<your-project>/.agents/skills/agent-coordinator/` and `.../project-handoff/` |
-| Claude Code, every project | `~/.claude/skills/agent-coordinator/` and `~/.claude/skills/project-handoff/` (Windows: `%USERPROFILE%\.claude\skills\`) |
-| Claude Code, one project | `<your-project>/.claude/skills/agent-coordinator/` and `.../project-handoff/` |
-| Claude apps (claude.ai, desktop, mobile) | Upload each skill's zip from the [latest release](https://github.com/Trooper-code/Trooper-s-Coordinator-Skills/releases/latest) in **Customize → Skills** |
 
 **Your project:**
 
@@ -394,7 +386,7 @@ your-project/
 ```
 
 **`scripts/` or `docs/scripts/`: your choice.** Put the check scripts in `scripts/` at the repo root (the default),
-or in `docs/scripts/` if you'd rather keep everything for the workflow under `docs/`. Claude looks in both and uses
+or in `docs/scripts/` if you'd rather keep everything for the workflow under `docs/`. The coordinator looks in both and uses
 whichever your project has. So do the pre-commit hook and both workflows, so nothing needs editing. Pick one per
 project and don't split the scripts between them.
 
@@ -411,14 +403,8 @@ On Windows PowerShell, `Copy-Item` works the same way.
 
 Open a fresh chat in your project workspace and start it with the kickoff command:
 
-**Antigravity / any chat with the skill installed:**
 ```
 Use agent-coordinator. Start a new project: <name>. Repo: <GitHub URL or folder>. Goal: <what you want to build>. Coding agent: Antigravity.
-```
-
-**Claude Code** (skills are slash commands there):
-```
-/agent-coordinator Start a new project: <name>. Repo: <GitHub URL or folder>. Goal: <what you want to build>. Coding agent: <Antigravity / Codex / ...>.
 ```
 
 The coordinator then:
@@ -437,17 +423,11 @@ From there it's the work loop: review, test, merge or retry.
 
 Already have a project with code and docs, but no `HANDOFF.md`? Open a fresh chat and adopt it:
 
-**Antigravity / any chat with the skill installed:**
 ```
 Use agent-coordinator. Adopt my existing project. Repo: <GitHub URL or folder>. Coding agent: Antigravity.
 ```
 
-**Claude Code:**
-```
-/agent-coordinator Adopt my existing project. Repo: <GitHub URL or folder>. Coding agent: <Antigravity / Codex / ...>.
-```
-
-Claude then:
+The coordinator then:
 1. **Scans** your README, `docs/`, notes like `TODO.md` / `ROADMAP.md` / `CHANGELOG.md`, existing agent rules files,
    the build and test setup (including tool versions), recent commits, branches and tags. It reads; it doesn't trace code (about 15–20 tool calls).
 2. **Inventories** what you already have against what the workflow needs, and uses your existing files where they
@@ -520,7 +500,7 @@ tests/                          script tests (CI) and SCENARIOS.md, the manual s
 ## Contributing
 
 Issues and pull requests are welcome, especially if you adapt these for another coding agent (Codex, Cursor,
-another Claude) and want to share what you changed.
+etc.) and want to share what you changed.
 
 Before opening a PR, run:
 
@@ -530,11 +510,11 @@ python tests/test_check_handoff.py
 python tests/test_scripts.py
 ```
 
-- `validate.py` checks that every skill's `name` and `description` will be accepted by claude.ai and Claude Code,
+- `validate.py` checks that every skill's `name` and `description` have valid frontmatter,
   that every `templates/` or `reference/` file a skill mentions exists, and that every link resolves.
 - The tests run each script against throwaway repos.
-- What a skill makes Claude *do* can't run in CI. If you change a skill, walk through the matching rows of
-  [`tests/SCENARIOS.md`](tests/SCENARIOS.md) in a fresh Claude chat.
+- What a skill makes the coordinator *do* can't run in CI. If you change a skill, walk through the matching rows of
+  [`tests/SCENARIOS.md`](tests/SCENARIOS.md) in a fresh chat.
 
 **Releasing:** add a `## vX.Y.Z` section to `CHANGELOG.md`, then push the tag. CI validates, builds an
 upload-ready `.zip` per skill with the templates bundled inside, and creates the GitHub Release with that changelog
