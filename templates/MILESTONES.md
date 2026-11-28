@@ -3,7 +3,7 @@
 <!-- Copy to docs/MILESTONES.md. This is the status board: what the milestones are, what's done, and what's next. -->
 
 ## Next
-<Who does it (user / coding agent / Claude), the prompt path, and the branch.>
+<Who does it (user / worker / coordinator), the prompt path, and the branch.>
 
 ## Milestones
 | # | Milestone | Status | Tag |

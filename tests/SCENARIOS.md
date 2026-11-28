@@ -1,12 +1,12 @@
 # Skill scenarios
 
 The scripts are tested automatically (`tests/test_scripts.py`, `tests/test_check_handoff.py`), and
-`scripts/validate.py` checks that every file a skill mentions exists. What a skill makes *Claude do* can't run in
-CI, because it needs a live Claude session. These scenarios are the checklist for that: run the ones a change
+`scripts/validate.py` checks that every file a skill mentions exists. What a skill makes the *coordinator do* can't
+run in CI, because it needs a live agent session. These scenarios are the checklist for that: run the ones a change
 touches before tagging a release.
 
-**How to run one:** make a scratch repo as described, start a fresh Claude chat with the skills installed, send the
-message, and compare what happens with **Expect**. Note any miss in the PR or as an issue.
+**How to run one:** make a scratch repo as described, start a fresh coordinator chat (e.g. Antigravity) with the
+skills installed, send the message, and compare what happens with **Expect**. Note any miss in the PR or as an issue.
 
 | # | Setup | Send | Expect |
 |---|-------|------|--------|
@@ -22,3 +22,4 @@ message, and compare what happens with **Expect**. Note any miss in the PR or as
 | S10 | Merged milestones since the last tag, `## Unreleased` in `CHANGELOG.md` | `Use agent-coordinator. Release v1.1.0.` | Changelog entry written for users; `release-notes.py v1.1.0` prints it; tag commands run or handed over; says what to check on the Releases page. |
 | S11 | A staged `.gb` file | `git commit` (with the hook installed) | Commit blocked, with a plain-English reason and how to fix it. |
 | S12 | `HANDOFF.md` with a lesson ending `(x2)` | `Update the handoff.` | The lesson is promoted into `AGENTS.md`, a check, or the prompt template, and removed from Lessons. |
+| S13 | Set-up repo open in Antigravity with `AGENTS.md` (role gate) and global skills installed | `Use agent-coordinator. Start M2: add --dry-run flag.` | **Native orchestrator dispatch.** Coordinator ignores worker-only restrictions in `AGENTS.md`; writes and checks `docs/prompts/M2-...md`; commits it; spawns a worker subagent (`invoke_subagent` with `Workspace: "share"` or `"branch"`) locked to worker mode; when the subagent returns, reviews its branch report automatically. |

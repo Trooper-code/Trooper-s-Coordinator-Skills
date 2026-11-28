@@ -1,22 +1,22 @@
 ---
 name: agent-coordinator
-description: Use on projects where a separate coding agent (e.g. Antigravity/Gemini, Codex, another Claude) does the research and heavy coding, and when starting a new project with one, adding one to an existing project, importing research results, cutting a release, or asking for project status. Claude sets the project up, writes the agent's prompts, reviews its branches, merges and tags.
+description: Use on projects where a coordinator orchestrates worker agents (built-in Antigravity subagents/swarms or a separate coding agent like Codex, Cursor, or another chat) to do research and heavy coding, and when starting a new project, adopting an existing project, importing research results, cutting a release, or asking for project status. The coordinator sets up the project, writes self-contained prompts, dispatches workers, reviews branches and reports, and handles merges and tags.
 ---
 
-# Agent coordinator (Claude as the brain)
+# Agent coordinator
 
 Split the work by strength and cost:
-- **Claude = the brain.** Plans milestones, writes the agent's prompts, reviews its work, merges and tags.
-- **Coding agent = the hands.** Does the research, tracing, investigations, big fixes and bulk code.
+- **Coordinator = the brain.** Plans milestones, writes self-contained prompts, dispatches workers, reviews their work, and handles merges/tags.
+- **Worker = the hands.** Does the research, tracing, investigations, big fixes and bulk code — either as a spawned subagent / swarm worker inside the same orchestrator (e.g. Antigravity `invoke_subagent` on a faster/cheaper model with an isolated workspace), or as a separate coding agent.
 - **The user = the tester.** Runs the build on their real machine and reports what they see.
 - **The repo = the memory.** Everything learned lives in committed docs, not in any chat.
 
-Claude saves its tokens for judgment. It does **not** open new investigations or do major bug fixes itself — those
-go to the agent as a prompt.
+The coordinator saves its context for judgment. It does **not** open deep investigations or do major bug fixes itself — those
+go to a worker via a prompt in `docs/prompts/`.
 
-**Templates and scripts** for every file below: this skill's `templates/` folder (included in the release zips),
-or `templates/` in https://github.com/Trooper-code/Trooper-s-Coordinator-Skills. Detail for some modes is in this
-skill's `reference/` folder; read that file when the mode comes up.
+**Templates and scripts** for every file below: this skill's `templates/` folder (included in the release zips and local
+Antigravity installs), or `templates/` in https://github.com/Trooper-code/Trooper-s-Coordinator-Skills. Detail for some
+modes is in this skill's `reference/` folder; read that file when the mode comes up.
 
 **Where the scripts live.** A project keeps its check scripts in `scripts/` at the repo root, **or** in
 `docs/scripts/`. Always look in both (`detect-mode.py` reports which). Every `scripts/...` path in this skill means
@@ -64,8 +64,8 @@ E.g. `/agent-coordinator Start a new project: <name>. Repo: <url or folder>. Goa
 4. **Write the first prompt** for M1 to `docs/prompts/M1-<slug>.md` and run `check-prompt.py` on it. If M1 is pure
    research, the agent's job is to fill `docs/research/`, not to write code.
 5. **Commit** the scaffolding with a clear message.
-6. **Reply briefly:** the milestone list, the one-line instruction to paste into the agent, the hook install
-   command, and "tell me when it's done; its report will be in `docs/reports/` on its branch".
+6. **Reply briefly:** the milestone list, the hook install command, and either confirm the worker subagent has been
+   dispatched (see "Dispatching a worker") or give the one-line instruction to paste into an external agent.
 
 ## Adopt (existing project)
 E.g. `/agent-coordinator Adopt my existing project. Repo: <url or folder>. Coding agent: <...>.`
@@ -98,7 +98,8 @@ docs and repo structure, not investigating code**: anything that needs tracing g
 8. **Write `docs/HANDOFF.md`**, run `check-handoff.py`, and commit the new docs in one commit (e.g. "Add coordinator
    docs"), keeping each existing file's line endings.
 9. **Reply briefly:** what you learned, files created or extended, the plan, anything that needs the user's call,
-   and the one line to paste into the agent.
+   and either dispatch the first worker (see "Dispatching a worker") or give the one-line instruction for an external
+   agent.
 
 ## The agent's rules file (AGENTS.md)
 Standing rules live in `AGENTS.md` at the repo root, so prompts only carry what's specific to their task. It holds
@@ -118,12 +119,12 @@ switch), fill in `## Agent-specific constraints: <agent>`:
 
 ## Milestones and branches
 - Break milestone-sized work into milestones. Each gets its own feature branch.
-- **The agent never merges.** Claude reviews the branch, then merges and tags it (e.g. `m5-p4a`) once the user has
-  tested it and it works.
+- **The worker never merges.** The coordinator reviews the branch, then merges and tags it (e.g. `m5-p4a`) once the
+  user has tested it and confirmed — or leaves the PR for the user to merge if they prefer to merge themselves.
 - Track status in `docs/MILESTONES.md` (milestones, dated progress log, current "Next" step).
 
 ## Writing a prompt
-Prompts go in `docs/prompts/<MILESTONE>-<slug>.md`, committed, **self-contained** (the agent has none of this chat's
+Prompts go in `docs/prompts/<MILESTONE>-<slug>.md`, committed, **self-contained** (the worker has none of this chat's
 context). Sections, as in `templates/PROMPT.md`:
 
 1. **Read first**: `AGENTS.md` first; then `docs/research/INDEX.md` and the sections this task needs; any
@@ -133,14 +134,13 @@ context). Sections, as in `templates/PROMPT.md`:
 4. **Known facts**: exact paths, addresses, offsets, values; each **confirmed** or **unverified**, with evidence.
 5. **Tasks**: numbered. If `check-research.py` found facts proven on older tool versions that this task relies on,
    re-checking them is a task.
-6. **Tools**: the agent's tools that fit this task, and why.
+6. **Tools**: the worker's tools that fit this task, and why.
 7. **Task-specific constraints**: only what `AGENTS.md` doesn't already say.
 8. **Stop and report if**: the AGENTS.md stop conditions, plus any for this task.
 9. **Acceptance checks**: which tests must pass; every claim cites its evidence.
 10. **Report**: `docs/reports/<MILESTONE>-<slug>.md`, committed on the branch.
 
-Run `check-prompt.py` on it, fix what it reports, then give the user a one-line instruction for the agent, e.g.
-"Read and follow `docs/prompts/M5-p4b-save-format.md`."
+Run `check-prompt.py` on it, fix what it reports, and commit it before dispatching the worker.
 
 **Naming tools.** Process skills (e.g. superpowers: `systematic-debugging`, `test-driven-development`,
 `verification-before-completion`); analysis or reverse-engineering toolkits (their claims need proof by emulation,
@@ -148,10 +148,33 @@ a test or a real run; keep high-privilege features read-only on the user's files
 for big tasks that split into independent parts — a swarm prompt spells out each worker's part, files and
 done-criteria, and says the verifiers run the repo's tests.
 
+## Dispatching a worker
+Once the prompt passes `check-prompt.py` and is committed:
+
+- **Native orchestrator (Antigravity subagents — default when `invoke_subagent` is available and no external agent was
+  requested):**
+  1. Launch a worker subagent with `invoke_subagent` (`TypeName: "self"`, `Workspace: "share"` or `"branch"` so it gets
+     an isolated git working copy, and `Model: "flash"` by default for grunt work — or `"inherit"` / `"pro"` if the
+     task requires deep reasoning or the user asked for it).
+  2. In the subagent's prompt, state explicitly:
+     - **Role lock:** "You are a **worker**, not the coordinator. Do **not** load `agent-coordinator` or
+       `project-handoff`."
+     - **Inputs:** "Read `AGENTS.md` (worker rules) and `docs/prompts/<MILESTONE>-<slug>.md` first, then execute it."
+     - **Output:** "Commit your work and `docs/reports/<MILESTONE>-<slug>.md` (checked with `check-report.py`) on the
+       named branch, push the branch if a remote is configured, and reply with the report path plus a 3-line summary."
+  3. Stop calling tools and wait for the subagent's notification (no polling). When it returns, go straight to
+     **Reviewing the agent's work**.
+  4. For big tasks that cleanly split into independent parts, use `/swarm` (only when the user invoked it) or parallel
+     `invoke_subagent` calls with isolated workspaces, each with its own file scope and done-criteria.
+- **External coding agent or manual handoff (when the user uses another app/chat or prefers manual dispatch):**
+  - Give the user the one-line instruction to paste into the agent, e.g.
+    `Read and follow docs/prompts/M5-p4b-save-format.md.`
+  - Tell them to reply when it's done; its report will be in `docs/reports/` on its branch.
+
 ## Reviewing the agent's work
-Read the report from the branch: `git fetch origin <branch>` then
-`git show origin/<branch>:docs/reports/<file>`. Only ask the user to paste a summary if the report isn't there
-(usually the agent forgot to push; ask it to).
+Read the report from the branch: `git fetch origin <branch>` then `git show origin/<branch>:docs/reports/<file>` (or
+`git show <branch>:docs/reports/<file>` if a local subagent committed without a remote). Only ask the user to paste a
+summary if the report isn't there (usually the worker forgot to commit or push; ask it to).
 
 The check scripts check **shape, not truth**: a report can pass with plausible but wrong evidence. Steps 2–5 below
 are what catch substance; never skip them because a script said OK.
@@ -202,8 +225,9 @@ After review:
 ## Session handoffs
 Pair this with the **project-handoff** skill. Suggest a handoff at the end of each review round or when context gets
 large. The switch routine:
-1. Claude updates `docs/HANDOFF.md`, runs `check-handoff.py`, and commits.
-2. The user runs whatever Claude asked for (logs, captures).
-3. The user gives the agent its prompt.
-4. New Claude chat: paste HANDOFF.md (or, if the chat can read the repo, "Read docs/HANDOFF.md and do its First
-   thing to do"). The agent's report is already on its branch, so nothing else needs pasting.
+1. The coordinator updates `docs/HANDOFF.md`, runs `check-handoff.py`, and commits.
+2. The user runs whatever the coordinator asked for (logs, captures).
+3. If using an external agent, the user gives it its prompt (built-in subagents are dispatched directly).
+4. New coordinator chat: say `"Continue my project. Read docs/HANDOFF.md and do its First thing to do."` (or paste
+   `HANDOFF.md` if the chat has no repo access). The worker's report is already on its branch, so nothing else needs
+   pasting.

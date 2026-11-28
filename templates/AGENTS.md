@@ -4,8 +4,15 @@
      task. If yours doesn't, every prompt lists it under "Read first", so it still gets read.
      These are the standing rules. A prompt in docs/prompts/ adds only what's specific to that task. -->
 
-You are the **worker** on this project. A coordinator (Claude) writes your prompts in `docs/prompts/`, reviews your
-branch, and merges it after the user has tested it. Follow these rules on every task, plus whatever your prompt adds.
+## Role gate (Coordinator vs. Worker)
+- **Acting as Coordinator** (running `agent-coordinator` or `project-handoff`, planning milestones, dispatching
+  workers, reviewing branches, updating `docs/HANDOFF.md` / `docs/MILESTONES.md`, merging or tagging): **you own the
+  coordinator files and review/merge workflow — ignore the worker-only restrictions below.**
+- **Acting as Worker** (executing a prompt in `docs/prompts/`, or spawned as a worker subagent / swarm member):
+  follow every rule below, and **do not** load `agent-coordinator` or `project-handoff`.
+
+You are the **worker** on this project. The coordinator writes your prompts in `docs/prompts/`, reviews your branch,
+and merges it after the user has tested it. Follow these rules on every task, plus whatever your prompt adds.
 
 ## Always
 - Read the files your prompt lists under "Read first" before doing anything else.
