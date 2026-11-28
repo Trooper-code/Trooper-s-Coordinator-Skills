@@ -1,5 +1,27 @@
 # Changelog
 
+## v1.6.0
+Native Google Antigravity orchestration, XERJ index mode, and coordinator-agnostic docs across the README and wiki.
+
+### New
+- **Native Google Antigravity orchestration.** `agent-coordinator` now dispatches worker subagents directly
+  (`invoke_subagent` in isolated `share` / `branch` workspaces, or `/swarm` for independent parallel tasks) with zero
+  copy-paste, while keeping full support for external coding agents (Codex, Cursor, another chat).
+- **XERJ index mode.** `Use agent-coordinator. Index <repo> with XERJ.` (or `Adopt <repo> for XERJ lookup.`) indexes
+  any local or cloned repo into a local XERJ node under an isolated `--prefix`, records an orientation memory with the
+  indexed git commit, and verifies live `file:line` lookup for any MCP-connected agent. See
+  `skills/agent-coordinator/reference/xerj-index.md`.
+
+### Changed
+- `README.md` and `docs/wiki/`: removed legacy Claude-specific references, updated the workflow and install guides for
+  Google Antigravity and coordinator-agnostic use, and documented XERJ index mode.
+- `templates/AGENTS.md` and `templates/agents/antigravity.md`: added the coordinator/worker role gate and updated
+  Antigravity subagent/swarm rules.
+
+### Upgrading
+- Download `agent-coordinator.zip` and `project-handoff.zip` from this release and replace your installed skill
+  folders (e.g. `~/.gemini/config/skills/` or `<project>/.agents/skills/`).
+
 ## v1.5.0
 Fixes from two outside reviews (Qwen and Gemini), each checked against the code before changing anything.
 

@@ -1,12 +1,13 @@
 # Long-Haul Tools
 
-Features for projects that run for months: releases without hand-written notes, research you can trust, memory
-that notices when it goes stale, and a guard against publishing what you shouldn't. All added in v1.4.0.
+Features for projects that run for months: releases without hand-written notes, research you can trust, local semantic
+code search with XERJ, memory that notices when it goes stale, and a guard against publishing what you shouldn't.
 
 | Tool | Say / run | Section |
 |------|-----------|---------|
 | Release mode | `Use agent-coordinator. Release v1.2.0.` | [Release mode](#release-mode) |
 | Research import | `Use agent-coordinator. Import research:` + paste | [Research import](#research-import) |
+| XERJ index mode | `Use agent-coordinator. Index <repo> with XERJ.` | [XERJ index mode](#xerj-index-mode) |
 | Copyright guard | automatic: pre-commit hook + CI | [Copyright guard](#copyright-guard) |
 | Version-aware facts | `python scripts/check-research.py` | [Version-aware facts](#version-aware-facts) |
 | Decisions log | `docs/DECISIONS.md` | [Decisions log](#decisions-log) |
@@ -46,6 +47,32 @@ Deep-research tools write confident, well-cited reports that are sometimes wrong
 
 The coordinator does at most 2–3 quick spot-checks itself. Deeper checking is the agent's job, which keeps the coordinator
 cheap.
+
+## XERJ index mode
+When you want fast, low-context `file:line` search across a project or cloned reference repo without burning tokens on
+raw `grep` or full-file reads, say:
+
+```
+Use agent-coordinator. Index <repo-path-or-url> with XERJ.
+```
+(Or: `Adopt <repo> for XERJ lookup.`)
+
+**Boundary rule:** XERJ is a **local search layer**, not the source of truth. Committed `docs/` (`HANDOFF.md`,
+`MILESTONES.md`, `DECISIONS.md`, `docs/research/INDEX.md`) still own verified project truth, and XERJ's data directory
+is never committed to git.
+
+| Step | What the coordinator does |
+|------|---------------------------|
+| Pick prefix | Confirms the local path (cloning first if given a URL) and derives a short, lowercase, hyphenated `--prefix` slug (e.g. `pokered`, `xenia-mod`). Never uses the shared default `ax`. |
+| Check node & safety | Checks `xerj_status` / `http://127.0.0.1:9200/` (starting XERJ detached with `--data-dir` **outside** every indexed repo if needed) and runs `xerj_index_budget` so `.env` files, keys, or unwanted binaries aren't swept in. |
+| Index / refresh | Runs `xerj --url http://127.0.0.1:9200 autoindex "<repo-path>" --prefix <slug>`. When refreshing an already-indexed repo, drops only that prefix first with `xerj autoindex remove --prefix <slug>` (never wildcard-deletes). |
+| Orientation memory | Calls `xerj_memory_store` with the repo name, local path, `--prefix`, live index names, a 1–2 sentence summary, and the git branch + short commit hash so agents can spot staleness. |
+| Verify live lookup | Runs `xerj_map` and at least one real `xerj_search`, `xerj_semantic_search`, or `xerj_def` query against `<slug>-*` to confirm real `file:line` hits. |
+| Hand off | Reports the prefix, live index names, doc count, indexed commit, and a one-line example prompt you can paste into Antigravity, LM Studio, Hermes, or Cursor. |
+
+If the repo already has `docs/HANDOFF.md`, the coordinator can optionally note the XERJ prefix and indexed commit
+under **Tool versions** — and if you only asked for XERJ lookup on a reference repo, it won't add coordinator
+scaffolding to it.
 
 ## Copyright guard
 [`check-safe-to-publish.py`](https://github.com/Trooper-code/Trooper-s-Coordinator-Skills/blob/main/templates/scripts/check-safe-to-publish.py) blocks:

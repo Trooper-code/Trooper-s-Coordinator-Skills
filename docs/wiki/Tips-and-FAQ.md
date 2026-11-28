@@ -43,6 +43,11 @@ app's tools, limits and quirks. Everything else stays the same.
 **Is there a quick way to see where a project is?**
 `Use agent-coordinator. Status.` It reads two files and answers in about five lines.
 
+**How do I index a repo with XERJ for fast code lookup?**
+Say `Use agent-coordinator. Index <repo-path-or-url> with XERJ.` The coordinator checks your local XERJ node, indexes
+the repo under an isolated `--prefix` slug, stores an orientation memory with the indexed commit, and verifies live
+`file:line` search. See [[Long-Haul Tools]] for the full workflow and boundary rules.
+
 **What Python do the scripts need?**
 Python 3.9 or newer, standard library only, so there's nothing to `pip install`. On Windows, `python` from
 python.org or the Microsoft Store works.

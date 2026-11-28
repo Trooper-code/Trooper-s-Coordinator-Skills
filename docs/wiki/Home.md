@@ -10,7 +10,7 @@ the repo remembers everything.** The [README](https://github.com/Trooper-code/Tr
 4. [[Reviewing Agent Work]]: how the coordinator checks the agent's branch before merging
 5. [[Session Handoffs]]: keeping context small and starting fresh chats with nothing lost
 6. [[Agent Rules and Reports]]: `AGENTS.md`, agent profiles, reports in the repo, stop conditions
-7. [[Long-Haul Tools]]: release mode, research import, copyright guard, version-aware facts, decisions, index, check scripts
+7. [[Long-Haul Tools]]: release mode, research import, XERJ index mode, copyright guard, version-aware facts, decisions, index, check scripts
 8. [[Memory Model]]: the technical side: memory tiers, the RNN/LSTM comparison, token math
 9. [[Tips and FAQ]]
 
