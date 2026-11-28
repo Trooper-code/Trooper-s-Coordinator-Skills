@@ -51,12 +51,13 @@ Starter templates: `templates/` in https://github.com/Trooper-code/Trooper-s-Coo
 
 3. **Update the status board** (`docs/MILESTONES.md`):
    - add a dated progress-log entry for each finished step or finding;
-   - replace the old "Next" line with the real next step: who does it (user / coding agent / Claude), the prompt
+   - replace the old "Next" line with the real next step: who does it (user / worker / coordinator), the prompt
      path, and the branch name.
 
-4. **If the next step is research or a big fix, write the coding-agent prompt** to
-   `docs/prompts/<MILESTONE>-<slug>.md` (format in the agent-coordinator skill), and give the user the one-line
-   instruction to paste into the agent.
+4. **If the next step is research or a big fix, write the worker prompt** to
+   `docs/prompts/<MILESTONE>-<slug>.md` (format in the agent-coordinator skill). If using an external agent, give the
+   user the one-line instruction to paste into it; if using a built-in orchestrator (e.g. Antigravity subagents), note
+   the prompt in "First thing to do" so the new coordinator session dispatches it cleanly.
 
 5. **Update `docs/HANDOFF.md`** with this structure:
    - **Setup**: tools and a table of folders/paths (only change what changed).

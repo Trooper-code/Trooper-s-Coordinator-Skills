@@ -3,12 +3,16 @@
 [![CI](https://github.com/Trooper-code/Trooper-s-Coordinator-Skills/actions/workflows/ci.yml/badge.svg)](https://github.com/Trooper-code/Trooper-s-Coordinator-Skills/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Two skills for agentic coding with **two agents**: an expensive model that thinks and a cheaper one that does the
-heavy work. They keep context small, cut token use, and make sure nothing you learn is lost between chats.
+Two skills for agentic coding with a **coordinator + worker** split: a reasoning model that plans and reviews, and
+a faster/cheaper worker that does the heavy lifting. They keep context small, cut token use, and make sure nothing
+you learn is lost between chats.
 
-- **Claude is the coordinator.** It plans, writes prompts, reviews, merges and tags.
-- **A coding agent does the grunt work**: research, tracing, investigations, big fixes. I use Antigravity with
-  Gemini, but any agent that can work on a git branch fits.
+- **The coordinator is the brain.** Plans milestones, writes prompts, dispatches workers, reviews branches, merges
+  and tags. Built to run natively in **Google Antigravity** (using built-in subagents/`/swarm` with zero copy-paste),
+  and works in Claude Code or any other skill-capable agent too.
+- **Workers do the grunt work**: research, tracing, investigations, big fixes. In Antigravity, the coordinator spawns
+  isolated worker subagents directly (`invoke_subagent` on a faster model like Flash in a shared/branched workspace);
+  external coding agents (Codex, Cursor, another chat) work too.
 - **The repo is the memory.** Findings, status, agent reports and the next step live in committed docs, so any new
   chat can pick up from one small file.
 
@@ -71,8 +75,8 @@ the next chat.
 
 ```mermaid
 flowchart TD
-    U["You (tester)"] -->|"1. goal"| C["Claude (coordinator)"]
-    C -->|"2. prompt in docs/prompts/"| A["Coding agent (worker)"]
+    U["You (tester)"] -->|"1. goal"| C["Coordinator (Antigravity / brain)"]
+    C -->|"2. prompt in docs/prompts/ + subagent dispatch"| A["Worker (subagent / coding agent)"]
     A -->|"3. branch + report in docs/reports/"| C
     C -->|"4. test steps"| U
     U -->|"5. works / doesn't"| C
@@ -80,15 +84,17 @@ flowchart TD
     A -->|"findings"| R
 ```
 
-1. You give Claude the goal. Claude splits it into milestones in `docs/MILESTONES.md`.
-2. Claude writes a self-contained prompt to `docs/prompts/<MILESTONE>-<slug>.md` and gives you one line to paste
-   into the agent.
-3. The agent follows `AGENTS.md` plus its prompt, works on its own branch, writes findings into the docs, and commits
+1. You give the coordinator the goal. It splits it into milestones in `docs/MILESTONES.md`.
+2. The coordinator writes a self-contained prompt to `docs/prompts/<MILESTONE>-<slug>.md` and either **dispatches a
+   worker subagent directly** (Antigravity's native orchestrator, with an isolated git workspace) or gives you one
+   line to paste into an external coding agent.
+3. The worker follows `AGENTS.md` plus its prompt, works on its own branch, writes findings into the docs, and commits
    a report to `docs/reports/`. **It never merges.** If it gets stuck, it stops and reports instead of burning quota.
-4. You tell Claude it's done. Claude reads the report from the branch, checks the tool versions, re-runs the tests,
-   spot-checks the claims against the real files, and gives you exact test steps.
+4. When the worker finishes (automatic notification in Antigravity, or you tell the coordinator), the coordinator reads
+   the report from the branch, checks the tool versions, re-runs the tests, spot-checks the claims against the real
+   files, and gives you exact test steps.
 5. You test on your machine and report back.
-6. It works → Claude merges and tags it. It doesn't → Claude turns the bugs and gaps into the next prompt (or, after
+6. It works → merge and tag it. It doesn't → the coordinator turns the bugs and gaps into the next prompt (or, after
    two failed rounds, abandons the branch and restarts from the last good tag).
 
 ### Between sessions: the handoff
@@ -325,33 +331,40 @@ the wiki.
 
 ## Install
 
-**Claude apps (claude.ai / desktop / mobile)**: download a skill's `.zip` from the
+**Google Antigravity (recommended — native orchestrator):** unzip each skill's `.zip` from the
+[latest release](https://github.com/Trooper-code/Trooper-s-Coordinator-Skills/releases/latest) into
+`~/.gemini/config/skills/` (all projects; on Windows: `%USERPROFILE%\.gemini\config\skills\`) or
+`<your-project>/.agents/skills/` (one project). The zips include the `templates/` folder the skill copies from.
+Installing from a clone instead? Copy each folder from `skills/`, then copy the repo's `templates/` folder into each
+one (e.g. `~/.gemini/config/skills/agent-coordinator/templates/`).
+
+**Claude Code:** unzip each skill's `.zip` from the
+[latest release](https://github.com/Trooper-code/Trooper-s-Coordinator-Skills/releases/latest) into
+`~/.claude/skills/` (all your projects) or `<your-project>/.claude/skills/` (one project).
+
+**Claude apps (claude.ai / desktop / mobile):** download a skill's `.zip` from the
 [latest release](https://github.com/Trooper-code/Trooper-s-Coordinator-Skills/releases/latest), then in Claude go to
 **Customize → Skills → + → Create skill → Upload a skill** and pick the zip. Do it once per skill. Uploaded skills
 are private to your account; check each one is switched on in that list.
-
-**Claude Code**: unzip each skill's `.zip` from the
-[latest release](https://github.com/Trooper-code/Trooper-s-Coordinator-Skills/releases/latest) into
-`~/.claude/skills/` (all your projects) or `<your-project>/.claude/skills/` (one project). The zips include the
-`templates/` folder the skill copies from. Installing from a clone instead? Copy each folder from `skills/`, then
-copy the repo's `templates/` folder into each one (e.g. `~/.claude/skills/agent-coordinator/templates/`).
 
 **Already have a skill with the same name?** Rename the folder and the `name:` line in its `SKILL.md` first, or
 the two will clash. Skill names can't contain "claude" or "anthropic".
 
 ## Where everything goes
 
-There are two kinds of files here: the **skills**, which go where Claude can load them, and the **project files**,
-which go in each of your project repos. Claude copies the project files in for you at kickoff or adopt; this table is
-for when you set things up by hand or want to check.
+There are two kinds of files here: the **skills**, which go where your coordinator can load them, and the **project
+files**, which go in each of your project repos. The coordinator copies the project files in for you at kickoff or
+adopt; this table is for when you set things up by hand or want to check.
 
-**The skills (for Claude):**
+**The skills (for the coordinator):**
 
 | You use | Put the skills here |
 |---------|---------------------|
-| Claude apps (claude.ai, desktop, mobile) | Upload each skill's zip from the [latest release](https://github.com/Trooper-code/Trooper-s-Coordinator-Skills/releases/latest) in **Customize → Skills** |
-| Claude Code, every project | `~/.claude/skills/agent-coordinator/` and `~/.claude/skills/project-handoff/` (on Windows: `%USERPROFILE%\.claude\skills\`) |
+| Antigravity, every project | `~/.gemini/config/skills/agent-coordinator/` and `~/.gemini/config/skills/project-handoff/` (Windows: `%USERPROFILE%\.gemini\config\skills\`) |
+| Antigravity, one project | `<your-project>/.agents/skills/agent-coordinator/` and `.../project-handoff/` |
+| Claude Code, every project | `~/.claude/skills/agent-coordinator/` and `~/.claude/skills/project-handoff/` (Windows: `%USERPROFILE%\.claude\skills\`) |
 | Claude Code, one project | `<your-project>/.claude/skills/agent-coordinator/` and `.../project-handoff/` |
+| Claude apps (claude.ai, desktop, mobile) | Upload each skill's zip from the [latest release](https://github.com/Trooper-code/Trooper-s-Coordinator-Skills/releases/latest) in **Customize → Skills** |
 
 **Your project:**
 
@@ -396,41 +409,42 @@ On Windows PowerShell, `Copy-Item` works the same way.
 
 ### Start a new project
 
-Open a fresh chat and start it with the kickoff command:
+Open a fresh chat in your project workspace and start it with the kickoff command:
+
+**Antigravity / any chat with the skill installed:**
+```
+Use agent-coordinator. Start a new project: <name>. Repo: <GitHub URL or folder>. Goal: <what you want to build>. Coding agent: Antigravity.
+```
 
 **Claude Code** (skills are slash commands there):
 ```
 /agent-coordinator Start a new project: <name>. Repo: <GitHub URL or folder>. Goal: <what you want to build>. Coding agent: <Antigravity / Codex / ...>.
 ```
 
-**Claude apps** (claude.ai / desktop / mobile), paste:
-```
-Use agent-coordinator. Start a new project: <name>. Repo: <GitHub URL or folder>. Goal: <what you want to build>. Coding agent: <Antigravity / Codex / ...>.
-```
-
-Claude then:
-1. asks for repo access, and 1–3 questions only if the goal is unclear;
-2. asks which tools your coding agent has, and writes `AGENTS.md` with a section for that agent;
+The coordinator then:
+1. asks for repo access (if not already in the workspace), and 1–3 questions only if the goal is unclear;
+2. asks which tools your worker has, and writes `AGENTS.md` with the coordinator/worker role gate and agent section;
 3. scaffolds `docs/MILESTONES.md`, `docs/HANDOFF.md` (with a tool-versions table), `docs/DECISIONS.md`,
    `docs/research/INDEX.md`, `docs/prompts/`, `docs/reports/TEMPLATE.md`, `CHANGELOG.md`, the check scripts, the
    copyright-guard hook, and CI and release workflows (from [`templates/`](templates));
-4. plans the milestones and writes the first agent prompt;
-5. commits, and gives you the one line to paste into your coding agent.
+4. plans the milestones and writes the first worker prompt;
+5. commits, and either **dispatches the worker subagent directly** (in Antigravity) or gives you the one line to paste
+   into an external coding agent.
 
-From there it's the work loop: tell Claude when the agent is done, test, merge or retry.
+From there it's the work loop: review, test, merge or retry.
 
 ### Add it to an existing project
 
 Already have a project with code and docs, but no `HANDOFF.md`? Open a fresh chat and adopt it:
 
+**Antigravity / any chat with the skill installed:**
+```
+Use agent-coordinator. Adopt my existing project. Repo: <GitHub URL or folder>. Coding agent: Antigravity.
+```
+
 **Claude Code:**
 ```
 /agent-coordinator Adopt my existing project. Repo: <GitHub URL or folder>. Coding agent: <Antigravity / Codex / ...>.
-```
-
-**Claude apps:**
-```
-Use agent-coordinator. Adopt my existing project. Repo: <GitHub URL or folder>. Coding agent: <Antigravity / Codex / ...>.
 ```
 
 Claude then:
