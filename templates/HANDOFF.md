@@ -11,6 +11,7 @@
 | Repo | `<path>` |
 | Coding agent | `<agent>` (rules: `AGENTS.md`) |
 | Test data (never committed) | `<path>` |
+| Reviewer sternness | `direct` (`gentle` \| `direct` \| `strict` \| `drill-sergeant`) |
 
 ## Tool versions
 | Tool | Version |

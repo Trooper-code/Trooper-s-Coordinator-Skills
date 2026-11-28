@@ -30,6 +30,7 @@ a project's existing scripts.
 | "release v…", "cut a release", "tag this" | **Release**: follow `reference/release.md` |
 | "import research", pasted deep-research results | **Research import**: follow `reference/research-import.md` |
 | "index with xerj", "adopt for xerj", "xerj lookup" | **XERJ index**: follow `reference/xerj-index.md` |
+| "reviewer sternness", "set sternness to …" | **Reviewer sternness**: follow `reference/reviewer-sternness.md` |
 | repo has `docs/HANDOFF.md` | **Continue**: read HANDOFF.md, the status board and the docs it points to, then do its "First thing to do" |
 | repo has code or docs, no HANDOFF.md | **Adopt** (below) |
 | empty repo (or only README/LICENSE/.gitignore) | **Kickoff** (below) |
@@ -188,7 +189,9 @@ The agent has been wrong before. Verify, don't trust:
    findings are **stamped** (`[confirmed @ <branch> | tool=version]`) and new sections are in the research index;
    run `check-research.py`.
 5. Decode or check its output by hand.
-6. List results as **bugs**, then **gaps**, then **nitpicks**.
+6. List results as **bugs**, then **gaps**, then **nitpicks**. Match the review verdict tone (and any follow-up prompt's
+   top `> **Review note (<level>):**` header) to `Reviewer sternness` in `docs/HANDOFF.md` (default `direct`; see
+   `reference/reviewer-sternness.md`). Keep the bugs, gaps, tasks, and acceptance checks strictly factual.
 
 **Budget rule:** if checking a claim needs new tracing beyond what the agent cited (roughly more than ~10 tool
 calls), stop. Put it in the next prompt instead.
