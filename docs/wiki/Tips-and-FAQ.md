@@ -48,6 +48,11 @@ Say `Use agent-coordinator. Index <repo-path-or-url> with XERJ.` The coordinator
 the repo under an isolated `--prefix` slug, stores an orientation memory with the indexed commit, and verifies live
 `file:line` search. See [[Long-Haul Tools]] for the full workflow and boundary rules.
 
+**Can I change how strict or blunt the reviewer is?**
+Yes — set `Reviewer sternness` in `docs/HANDOFF.md` under **Setup** (`gentle`, `direct`, `strict`, or
+`drill-sergeant`), or say `Set reviewer sternness to strict.` in chat. Only the review verdict and follow-up prompt
+header change tone; the bugs, gaps, and tasks stay strictly factual. See [[Reviewing Agent Work]].
+
 **What Python do the scripts need?**
 Python 3.9 or newer, standard library only, so there's nothing to `pip install`. On Windows, `python` from
 python.org or the Microsoft Store works.
