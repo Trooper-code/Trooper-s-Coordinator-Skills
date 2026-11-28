@@ -1,6 +1,6 @@
 ---
 name: agent-coordinator
-description: Use on projects where a coordinator orchestrates worker agents (built-in Antigravity subagents/swarms or a separate coding agent like Codex, Cursor, or another chat) to do research and heavy coding, and when starting a new project, adopting an existing project, importing research results, cutting a release, or asking for project status. The coordinator sets up the project, writes self-contained prompts, dispatches workers, reviews branches and reports, and handles merges and tags.
+description: Use on projects where a coordinator orchestrates worker agents (built-in Antigravity subagents/swarms or a separate coding agent like Codex, Cursor, or another chat) to do research and heavy coding, and when starting a new project, adopting an existing project, indexing a repo into XERJ for lookup, importing research results, cutting a release, or asking for project status. The coordinator sets up the project, writes self-contained prompts, dispatches workers, reviews branches and reports, and handles merges and tags.
 ---
 
 # Agent coordinator
@@ -29,6 +29,7 @@ a project's existing scripts.
 | "status", "where are we" | **Status** (below) |
 | "release v…", "cut a release", "tag this" | **Release**: follow `reference/release.md` |
 | "import research", pasted deep-research results | **Research import**: follow `reference/research-import.md` |
+| "index with xerj", "adopt for xerj", "xerj lookup" | **XERJ index**: follow `reference/xerj-index.md` |
 | repo has `docs/HANDOFF.md` | **Continue**: read HANDOFF.md, the status board and the docs it points to, then do its "First thing to do" |
 | repo has code or docs, no HANDOFF.md | **Adopt** (below) |
 | empty repo (or only README/LICENSE/.gitignore) | **Kickoff** (below) |
