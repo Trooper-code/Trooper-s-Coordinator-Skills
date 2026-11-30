@@ -15,13 +15,17 @@ It checks that:
      folder, the way GitHub follows them. Paths with <placeholders> or wildcards are skipped.
   5. (a note, not a failure) lessons marked "(x2)" or more have been hit twice, so they should become a rule in
      AGENTS.md or a check script instead of staying a lesson.
+  6. (a note, not a failure) if Setup or Tool versions records a XERJ index commit hash and .git exists, warns when
+     HEAD has moved past the indexed commit.
 
 Exit code 0 = good, 1 = something to fix. Each problem says how to fix it.
 Only uses the Python standard library.
 """
 import re
+import subprocess
 import sys
 from pathlib import Path
+from typing import List, Optional, Tuple
 
 # ---- Settings: change these if your project needs different limits or sections. ----
 MAX_LINES = 120          # the budget is ~100 lines; this leaves a little room
@@ -48,6 +52,84 @@ def find_repo_root(start: Path) -> Path:
         if (p / ".git").exists():
             return p
     return start.parent.parent  # docs/HANDOFF.md -> repo root, if there's no .git (e.g. a copied folder)
+
+
+def _git_head(root: Path) -> Optional[Tuple[str, str]]:
+    """Return (full_sha, short_sha) for HEAD in root, or None if not a valid git repo."""
+    if not (root / ".git").exists():
+        return None
+    try:
+        full = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, timeout=5
+        )
+        short = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"], cwd=root, capture_output=True, text=True, timeout=5
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if full.returncode != 0 or short.returncode != 0:
+        return None
+    head_full = full.stdout.strip()
+    head_short = short.stdout.strip()
+    if not head_full or not head_short:
+        return None
+    return head_full, head_short
+
+
+def _xerj_staleness_notes(lines: List[str], root: Path) -> List[str]:
+    """Check Setup and Tool versions tables for a XERJ commit hash that lags behind HEAD."""
+    notes: List[str] = []
+    section = ""
+    head_info: Optional[Tuple[str, str]] = None
+    checked_git = False
+
+    for line in lines:
+        if line.startswith("## "):
+            section = line[3:].strip().lower()
+            continue
+        if section not in ("setup", "tool versions") or not line.strip().startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 2 or "xerj" not in cells[0].strip("*` ").lower():
+            continue
+
+        cleaned = re.sub(r"<[^>]*>", "", cells[1]).replace("`", "")
+        slug: Optional[str] = None
+        recorded: Optional[str] = None
+
+        m_slug_at = re.search(
+            r"(?:^|[\s(|])([A-Za-z0-9][A-Za-z0-9._-]*)\s*@\s*([0-9a-fA-F]{7,40})(?![A-Za-z0-9_-])",
+            cleaned,
+        )
+        if m_slug_at:
+            slug, recorded = m_slug_at.group(1), m_slug_at.group(2)
+        else:
+            m_at = re.search(r"@\s*([0-9a-fA-F]{7,40})(?![A-Za-z0-9_-])", cleaned)
+            if m_at:
+                recorded = m_at.group(1)
+            else:
+                m_hex = re.search(r"(?<![A-Za-z0-9_-])([0-9a-fA-F]{7,40})(?![A-Za-z0-9_-])", cleaned)
+                if m_hex:
+                    recorded = m_hex.group(1)
+
+        if not recorded:
+            continue
+
+        if not checked_git:
+            head_info = _git_head(root)
+            checked_git = True
+        if head_info is None:
+            continue
+
+        head_full, head_short = head_info
+        if not head_full.lower().startswith(recorded.lower()):
+            if slug:
+                cmd = f'xerj autoindex "{root}" --prefix {slug}'
+            else:
+                cmd = "xerj autoindex"
+            # ASCII "--" stays safe on Windows `python -I` / cp1252 / cp437 consoles.
+            notes.append(f"Note: XERJ index is at {recorded}, HEAD is {head_short} -- refresh with: {cmd}")
+    return notes
 
 
 def main() -> int:
@@ -151,6 +233,8 @@ def main() -> int:
     rel = handoff.relative_to(root) if handoff.is_relative_to(root) else handoff
     for lesson in promote:
         print(f"Note: lesson seen again, promote it to a rule in AGENTS.md or a check script: {lesson}")
+    for note in _xerj_staleness_notes(lines, root):
+        print(note)
     if problems:
         print(f"{rel}: {len(problems)} problem(s)")
         for p in problems:

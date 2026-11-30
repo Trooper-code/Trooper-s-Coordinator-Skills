@@ -292,15 +292,20 @@ What the coordinator does:
   detached with `--data-dir` **outside** every indexed repo) and runs `xerj_index_budget` so secrets or unwanted
   binaries aren't swept in.
 - **Indexes or cleanly refreshes**: runs `xerj --url http://127.0.0.1:9200 autoindex "<repo-path>" --prefix <slug>`
-  (on refresh, drops only that repo's old indices first with `xerj autoindex remove --prefix <slug>`).
+  — re-running it refreshes added, changed, and deleted files incrementally via the resume journal (use `--fresh` on
+  `stale-resume-plan`, or `xerj autoindex remove --prefix <slug>` only for a full reset). For fast-moving code repos,
+  optional `--no-graph --watch` watches files natively without polling (trade-off: no knowledge-graph edges).
 - **Stores an orientation memory** via `xerj_memory_store` with the repo path, prefix, live index names, a short
-  summary, and the indexed git commit hash so agents know it exists and can spot staleness.
+  summary, and the indexed git commit hash so agents know it exists and can spot staleness. Optionally records
+  `| XERJ index | <slug> @ <short-sha> |` in `docs/HANDOFF.md` so `check-handoff.py` prints a non-failing staleness
+  note whenever `HEAD` moves past that commit.
 - **Verifies live lookup** with `xerj_map` and a real query (`xerj_search`, `xerj_semantic_search`, or `xerj_def`)
   before reporting done, and hands you a one-line query prompt you can paste into any MCP-connected agent.
 
 **Boundary rule:** XERJ is a **local search layer**, not the source of truth. Committed `docs/` (`HANDOFF.md`,
 `MILESTONES.md`, `DECISIONS.md`, `docs/research/INDEX.md`) still own verified project truth, and XERJ's data
-directory is never committed to git.
+directory is never committed to git. A XERJ hit is a **lead, not evidence** — always verify against the real file on
+the branch before citing `file:line` in a report or research doc.
 
 ### Upgrade mode: keep existing projects in sync
 

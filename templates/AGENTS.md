@@ -29,6 +29,8 @@ and merges it after the user has tested it. Follow these rules on every task, pl
 - Don't reopen a settled choice. Check `docs/DECISIONS.md` first; if new facts change the answer, say so in your
   report instead of changing course.
 - Every claim cites its evidence: file, address/offset, log, capture or test name.
+- Hits from XERJ (or any external search index) are **leads, not evidence**: always verify against the real file on
+  your branch before citing file paths, symbols, or line numbers in a report or research doc.
 - Keep each file's existing line endings (CRLF stays CRLF, LF stays LF).
 - Commit with the project's git identity. Small commits with clear messages.
 - Don't edit `docs/HANDOFF.md` or `docs/MILESTONES.md`. The coordinator owns them and updates them on main while

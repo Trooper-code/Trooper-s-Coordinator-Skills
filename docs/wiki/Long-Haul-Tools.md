@@ -72,20 +72,21 @@ Use agent-coordinator. Index <repo-path-or-url> with XERJ.
 
 **Boundary rule:** XERJ is a **local search layer**, not the source of truth. Committed `docs/` (`HANDOFF.md`,
 `MILESTONES.md`, `DECISIONS.md`, `docs/research/INDEX.md`) still own verified project truth, and XERJ's data directory
-is never committed to git.
+is never committed to git. A XERJ hit is a **lead, not evidence** — always verify against the real file on the branch
+before citing `file:line` in a report or research doc.
 
 | Step | What the coordinator does |
 |------|---------------------------|
 | Pick prefix | Confirms the local path (cloning first if given a URL) and derives a short, lowercase, hyphenated `--prefix` slug (e.g. `pokered`, `xenia-mod`). Never uses the shared default `ax`. |
 | Check node & safety | Checks `xerj_status` / `http://127.0.0.1:9200/` (starting XERJ detached with `--data-dir` **outside** every indexed repo if needed) and runs `xerj_index_budget` so `.env` files, keys, or unwanted binaries aren't swept in. |
-| Index / refresh | Runs `xerj --url http://127.0.0.1:9200 autoindex "<repo-path>" --prefix <slug>`. When refreshing an already-indexed repo, drops only that prefix first with `xerj autoindex remove --prefix <slug>` (never wildcard-deletes). |
+| Index / refresh | Runs `xerj --url http://127.0.0.1:9200 autoindex "<repo-path>" --prefix <slug>`. Re-running it refreshes added, changed, and deleted files incrementally via the resume journal (`--fresh` if `stale-resume-plan`; `xerj autoindex remove --prefix <slug>` only for a full reset). For active repos, optional `--no-graph --watch` uses native OS watching without polling (trade-off: no knowledge-graph edges). |
 | Orientation memory | Calls `xerj_memory_store` with the repo name, local path, `--prefix`, live index names, a 1–2 sentence summary, and the git branch + short commit hash so agents can spot staleness. |
 | Verify live lookup | Runs `xerj_map` and at least one real `xerj_search`, `xerj_semantic_search`, or `xerj_def` query against `<slug>-*` to confirm real `file:line` hits. |
 | Hand off | Reports the prefix, live index names, doc count, indexed commit, and a one-line example prompt you can paste into Antigravity, LM Studio, Hermes, or Cursor. |
 
-If the repo already has `docs/HANDOFF.md`, the coordinator can optionally note the XERJ prefix and indexed commit
-under **Tool versions** — and if you only asked for XERJ lookup on a reference repo, it won't add coordinator
-scaffolding to it.
+If the repo already has `docs/HANDOFF.md`, the coordinator can optionally record `| XERJ index | <slug> @ <short-sha> |`
+under **Setup** (or **Tool versions**) so `check-handoff.py` prints a non-failing staleness note whenever `HEAD` moves
+past that commit — and if you only asked for XERJ lookup on a reference repo, it won't add coordinator scaffolding to it.
 
 ## Copyright guard
 [`check-safe-to-publish.py`](https://github.com/Trooper-code/Trooper-s-Coordinator-Skills/blob/main/templates/scripts/check-safe-to-publish.py) blocks:
