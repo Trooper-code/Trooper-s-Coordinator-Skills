@@ -16,7 +16,8 @@ It checks that:
   5. (a note, not a failure) lessons marked "(x2)" or more have been hit twice, so they should become a rule in
      AGENTS.md or a check script instead of staying a lesson.
   6. (a note, not a failure) if Setup or Tool versions records a XERJ index commit hash and .git exists, warns when
-     HEAD has moved past the indexed commit.
+     files outside docs/ changed since the indexed commit (docs-only commits, like the handoff itself, stay quiet),
+     or when a `<slug> @ <sha>` commit isn't in this repo's history.
 
 Exit code 0 = good, 1 = something to fix. Each problem says how to fix it.
 Only uses the Python standard library.
@@ -76,6 +77,15 @@ def _git_head(root: Path) -> Optional[Tuple[str, str]]:
     return head_full, head_short
 
 
+def _git_ok(root: Path, args: List[str]) -> Optional[bool]:
+    """Run a git command; True if it exits 0, False if it exits non-zero, None if git can't run."""
+    try:
+        r = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.returncode == 0
+
+
 def _xerj_staleness_notes(lines: List[str], root: Path) -> List[str]:
     """Check Setup and Tool versions tables for a XERJ commit hash that lags behind HEAD."""
     notes: List[str] = []
@@ -97,6 +107,7 @@ def _xerj_staleness_notes(lines: List[str], root: Path) -> List[str]:
         slug: Optional[str] = None
         recorded: Optional[str] = None
 
+        has_at = "@" in cleaned
         m_slug_at = re.search(
             r"(?:^|[\s(|])([A-Za-z0-9][A-Za-z0-9._-]*)\s*@\s*([0-9a-fA-F]{7,40})(?![A-Za-z0-9_-])",
             cleaned,
@@ -122,13 +133,27 @@ def _xerj_staleness_notes(lines: List[str], root: Path) -> List[str]:
             continue
 
         head_full, head_short = head_info
-        if not head_full.lower().startswith(recorded.lower()):
-            if slug:
-                cmd = f'xerj autoindex "{root}" --prefix {slug}'
-            else:
-                cmd = "xerj autoindex"
-            # ASCII "--" stays safe on Windows `python -I` / cp1252 / cp437 consoles.
-            notes.append(f"Note: XERJ index is at {recorded}, HEAD is {head_short} -- refresh with: {cmd}")
+        if head_full.lower().startswith(recorded.lower()):
+            continue
+        # ASCII "--" stays safe on Windows `python -I` / cp1252 / cp437 consoles.
+        known = _git_ok(root, ["cat-file", "-e", f"{recorded}^{{commit}}"])
+        if known is None:
+            continue
+        if not known:
+            # A bare hex-looking value (e.g. a date like 20261130) that isn't a commit is probably not a hash: skip it.
+            # Only the explicit `<slug> @ <sha>` / `@ <sha>` form gets a "not found" note.
+            if has_at:
+                notes.append(f"Note: XERJ index commit {recorded} is not in this repo's history -- check the "
+                             f"XERJ row in HANDOFF.md (typo, or indexed from another clone?)")
+            continue
+        # Only code changes make the index stale. Docs-only commits (the handoff itself) don't.
+        same_code = _git_ok(root, ["diff", "--quiet", recorded, "HEAD", "--", ".", ":(exclude)docs"])
+        if same_code is None or same_code:
+            continue
+        cmd = 'xerj --url http://127.0.0.1:9200 autoindex'
+        cmd += f' "{root}" --prefix {slug}' if slug else ' "<repo-path>" --prefix <slug>'
+        notes.append(f"Note: XERJ index is at {recorded}, but files outside docs/ changed since then "
+                     f"(HEAD is {head_short}) -- refresh with: {cmd}")
     return notes
 
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **XERJ staleness note no longer fires on docs-only commits.** `check-handoff.py` now compares files outside `docs/`
+  between the indexed commit and `HEAD`, so recording the index in `HANDOFF.md` (or any later handoff commit) doesn't
+  trigger a false "refresh" note.
+- A `<slug> @ <sha>` commit that isn't in the repo's history now gets a "not in this repo's history" note instead of a
+  refresh command, and bare hex-looking values that aren't commits (e.g. a date like `20261130`) are ignored.
+- The suggested refresh command now includes `--url http://127.0.0.1:9200`, matching the docs.
+- `tests/test_check_handoff.py`: XERJ cases now run against a real A→B→C commit history, covering docs-only commits,
+  unknown commits, and date-like values.
+
 ## v1.8.1
 XERJ staleness guard, incremental refresh guidance, and lead-not-evidence rules.
 

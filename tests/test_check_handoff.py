@@ -101,17 +101,30 @@ def run_git_xerj_tests():
         (repo / "docs" / "research" / "save.md").write_text("x")
         (repo / "docs" / "prompts" / "M1-a.md").write_text("x")
 
-        subprocess.run(["git", "init"], cwd=repo, check=True, capture_output=True)
-        subprocess.run(["git", "add", "AGENTS.md"], cwd=repo, check=True, capture_output=True)
-        subprocess.run(
-            ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com",
-             "-c", "commit.gpgsign=false", "commit", "-m", "init"],
-            cwd=repo, check=True, capture_output=True,
-        )
-        head_short = subprocess.run(
-            ["git", "rev-parse", "--short", "HEAD"], cwd=repo, check=True, capture_output=True, text=True
-        ).stdout.strip()
-        old_sha = "0000000" if head_short != "0000000" else "1111111"
+        def git(*args):
+            return subprocess.run(
+                ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com",
+                 "-c", "commit.gpgsign=false", *args],
+                cwd=repo, check=True, capture_output=True, text=True,
+            ).stdout.strip()
+
+        # History: A (code) -> B (code change) -> C (docs-only change). HEAD = C.
+        git("init")
+        (repo / "src").mkdir()
+        (repo / "src" / "a.c").write_text("v1")
+        git("add", "AGENTS.md", "src")
+        git("commit", "-m", "A: code")
+        sha_a = git("rev-parse", "--short", "HEAD")
+        (repo / "src" / "a.c").write_text("v2")
+        git("add", "src")
+        git("commit", "-m", "B: code change")
+        sha_b = git("rev-parse", "--short", "HEAD")
+        git("add", "docs/research/save.md")
+        git("commit", "-m", "C: docs only")
+        head_short = git("rev-parse", "--short", "HEAD")
+        missing = next(x for x in ("1234567", "7654321")
+                       if subprocess.run(["git", "cat-file", "-e", x + "^{commit}"], cwd=repo,
+                                         capture_output=True).returncode != 0)
 
         def check_case(name, handoff_text, want_code, must_contain, must_not_contain):
             nonlocal failures
@@ -128,41 +141,30 @@ def run_git_xerj_tests():
                 failures += 1
                 print(f"  exit {r.returncode}, output:\n{r.stdout}")
 
-        match_text = GOOD.replace(
-            "Rules: `AGENTS.md`",
-            f"| What | Where |\n|------|-------|\n| XERJ index | `demo-repo @ {head_short}` |",
-        )
-        check_case("xerj index matching HEAD prints no staleness note", match_text, 0, ["OK"], ["XERJ index is at"])
+        def setup_row(value):
+            return GOOD.replace(
+                "Rules: `AGENTS.md`",
+                f"| What | Where |\n|------|-------|\n| XERJ index | `{value}` |",
+            )
 
-        stale_text = GOOD.replace(
-            "Rules: `AGENTS.md`",
-            f"| What | Where |\n|------|-------|\n| XERJ index | `demo-repo @ {old_sha}` |",
-        )
-        check_case(
-            "xerj index lagging HEAD prints staleness note with slug",
-            stale_text,
-            0,
-            ["Note: XERJ index is at", old_sha, head_short, "--prefix demo-repo", "OK"],
-            [],
-        )
-
-        no_slug_text = GOOD.replace(
-            "| dotnet | 8.0.1 |",
-            f"| dotnet | 8.0.1 |\n| xerj-index | {old_sha} |",
-        )
-        check_case(
-            "xerj row in Tool versions without slug prints staleness note without fake slug",
-            no_slug_text,
-            0,
-            ["Note: XERJ index is at", old_sha, head_short, "xerj autoindex", "OK"],
-            ["--prefix"],
-        )
-
-        placeholder_text = GOOD.replace(
-            "Rules: `AGENTS.md`",
-            "| What | Where |\n|------|-------|\n| XERJ index | `<slug> @ <short-sha>` |",
-        )
-        check_case("xerj placeholder prints no staleness note", placeholder_text, 0, ["OK"], ["XERJ index is at"])
+        check_case("xerj index matching HEAD prints no staleness note",
+                   setup_row(f"demo-repo @ {head_short}"), 0, ["OK"], ["XERJ index"])
+        check_case("xerj index behind HEAD by docs-only commits prints no staleness note",
+                   setup_row(f"demo-repo @ {sha_b}"), 0, ["OK"], ["XERJ index"])
+        check_case("xerj index behind a code change prints staleness note with slug and url",
+                   setup_row(f"demo-repo @ {sha_a}"), 0,
+                   ["Note: XERJ index is at", sha_a, head_short, "--prefix demo-repo",
+                    "--url http://127.0.0.1:9200", "OK"], [])
+        check_case("xerj row in Tool versions without slug prints staleness note without fake slug",
+                   GOOD.replace("| dotnet | 8.0.1 |", f"| dotnet | 8.0.1 |\n| xerj-index | {sha_a} |"), 0,
+                   ["Note: XERJ index is at", sha_a, "xerj --url", "OK"], ["--prefix demo"])
+        check_case("xerj commit not in history prints not-found note, not a refresh note",
+                   setup_row(f"demo-repo @ {missing}"), 0,
+                   ["not in this repo's history", missing, "OK"], ["refresh with"])
+        check_case("date-like xerj value prints no note",
+                   setup_row("indexed 20261130"), 0, ["OK"], ["XERJ index"])
+        check_case("xerj placeholder prints no staleness note",
+                   setup_row("<slug> @ <short-sha>"), 0, ["OK"], ["XERJ index"])
 
     return failures
 
