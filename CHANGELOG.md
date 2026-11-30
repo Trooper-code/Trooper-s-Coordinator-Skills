@@ -1,6 +1,7 @@
 # Changelog
 
-## Unreleased
+## v1.8.2
+XERJ staleness note fixes: no false alarms on docs-only commits.
 
 ### Fixed
 - **XERJ staleness note no longer fires on docs-only commits.** `check-handoff.py` now compares files outside `docs/`
@@ -11,6 +12,10 @@
 - The suggested refresh command now includes `--url http://127.0.0.1:9200`, matching the docs.
 - `tests/test_check_handoff.py`: XERJ cases now run against a real A→B→C commit history, covering docs-only commits,
   unknown commits, and date-like values.
+
+### Upgrading
+- Run `python scripts/install.py` (or `--from-github`), then `Use agent-coordinator. Upgrade coordinator files.` in
+  existing projects to update `check-handoff.py`.
 
 ## v1.8.1
 XERJ staleness guard, incremental refresh guidance, and lead-not-evidence rules.
