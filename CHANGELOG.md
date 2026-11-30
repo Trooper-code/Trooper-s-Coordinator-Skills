@@ -1,5 +1,41 @@
 # Changelog
 
+## v1.8.0
+Upgrade mode for existing projects, explicit opt-in for swarms/parallel workers, a one-command installer script, and checker polish.
+
+### New
+- **Upgrade / sync project mode.** Run `Use agent-coordinator. Upgrade coordinator files.` inside any already-adopted
+  repo to sync the seven check scripts and `hooks/pre-commit` in place (`scripts/` or `docs/scripts/`), audit
+  `AGENTS.md` and `docs/HANDOFF.md` for newly added template sections without overwriting project content, and re-run
+  the updated checks. See `skills/agent-coordinator/reference/upgrade.md`.
+- **One-command installer (`scripts/install.py`).** Install or update both skills (with `templates/` bundled) from a
+  local clone (`python scripts/install.py`) or straight from GitHub Releases (`python scripts/install.py --from-github`).
+  Supports `--project <repo>`, `--dest <dir>`, `--skill <name>`, `--version`, and `--dry-run`.
+- **Parallel workers & swarm guide (`skills/agent-coordinator/reference/parallel-workers.md`).** Loaded only when you
+  explicitly opt in to a swarm or parallel subagents; spells out disjoint file ownership, coordinator-owned shared
+  files (`INDEX.md`, `CHANGELOG.md`, `HANDOFF.md`, `MILESTONES.md`), dependency-order merging, and re-running the full
+  test suite on the combined result.
+
+### Changed
+- **Single worker subagent is now the strict default.** In Google Antigravity, the coordinator spawns one worker
+  subagent by default and never auto-starts `/swarm` or multiple parallel subagents unless you explicitly ask for a
+  swarm or parallel workers.
+- `tests/SCENARIOS.md`: added manual release scenarios `S14`–`S17` covering XERJ index mode, reviewer sternness,
+  upgrade mode, and the explicit-only swarm gate.
+- `README.md` and `docs/wiki/`: documented upgrade mode, the installer script, and the explicit-only swarm default.
+
+### Fixed
+- **`check-prompt.py`** now accepts ``from `main` `` / ``from `master` `` on brand-new projects (M1 before any tag
+  exists) while still requiring a feature branch name in backticks and rejecting arbitrary unmerged base branches.
+- **`check-handoff.py`** now validates the `Reviewer sternness` row under `## Setup` if present, catching preset typos.
+- **`tests/test_scripts.py`** now forces UTF-8 subprocess I/O so non-ASCII filename tests pass cleanly on Windows
+  PowerShell.
+
+### Upgrading
+- Run `python scripts/install.py` from a clone (or `python scripts/install.py --from-github`), or download the release
+  zips and replace your installed skill folders (e.g. `~/.gemini/config/skills/`).
+- Then run `Use agent-coordinator. Upgrade coordinator files.` in any existing project to sync its scripts.
+
 ## v1.7.5
 Configurable reviewer sternness presets for coordinator reviews and follow-up prompt headers.
 
