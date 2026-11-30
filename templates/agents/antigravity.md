@@ -22,6 +22,9 @@ customization/orchestration specs; items explicitly marked **unverified** remain
 - Antigravity can act as **both** the coordinator (main chat) and the worker (via `invoke_subagent` with
   `Workspace: "share"` or `"branch"` for isolated git worktrees/clones, and `Model: "flash"` by default for grunt
   work).
+- **Single worker is the default.** Spawn **one** worker subagent per task unless the user explicitly asks to tackle it
+  with a swarm or parallel workers (e.g. invokes `/swarm` or says "use a swarm" / "run parallel workers"). Never
+  auto-spawn a swarm or multiple subagents on your own.
 - Because Antigravity auto-loads `AGENTS.md` and global skills in every conversation:
   - A **coordinator** chat follows the Role gate at the top of `AGENTS.md` and ignores worker-only restrictions.
   - A **worker** subagent must stay in worker mode and **must not** load `agent-coordinator` or `project-handoff`.
@@ -31,9 +34,9 @@ customization/orchestration specs; items explicitly marked **unverified** remain
   code, `verification-before-completion` before reporting done.
 - Reverse-engineering or analysis MCP toolkits (decompilers, static analysis): for disassembly, xrefs, struct
   layouts. Their output is **unverified** until proven by emulation, a test or a real run.
-- Multi-agent / `/swarm` / `run_workflow` modes: only when the prompt says the task splits into independent parts
-  (or the user explicitly invoked `/swarm`). Never for one linear trace or a small fix, because they use quota much
-  faster.
+- Multi-agent / `/swarm` / `run_workflow` modes: **explicit opt-in only** — use only when the user explicitly asks to
+  tackle the task with a swarm or parallel workers (or invoked `/swarm`). Never auto-spawn them for a normal milestone,
+  linear trace, or small fix; they burn quota fast.
 
 **Permission limits.**
 - High-privilege tools (debuggers, process attach, shell): read-only on game files, and never attach to the user's

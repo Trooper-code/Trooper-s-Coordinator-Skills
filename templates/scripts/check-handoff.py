@@ -38,6 +38,7 @@ REQUIRED_SECTIONS = [
 ]
 # A path is only checked if it starts with one of these (so tool names and commands aren't mistaken for files).
 PATH_PREFIXES = ("docs/", "scripts/", "src/", "tests/", "AGENTS.md", "README", "RESEARCH.md", "CHANGELOG.md")
+STERN_LEVELS = ("gentle", "direct", "strict", "drill-sergeant")
 # -------------------------------------------------------------------------------------
 
 
@@ -117,7 +118,24 @@ def main() -> int:
                 f"points to `{c}`, which doesn't exist. Fix the path, or write that file/section first."
             )
 
-    # 5. Lessons seen twice or more should become rules (a warning, not a failure).
+    # 5. If Setup includes a Reviewer sternness row, check that it names a valid preset.
+    in_setup = False
+    for line in lines:
+        if line.startswith("## "):
+            in_setup = line[3:].strip().lower() == "setup"
+            continue
+        if in_setup and line.strip().startswith("|"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if len(cells) >= 2 and cells[0].strip("* ").lower() == "reviewer sternness":
+                val_cell = cells[1]
+                m_bt = re.search(r"`([^`]+)`", val_cell)
+                raw_val = (m_bt.group(1) if m_bt else val_cell.split()[0] if val_cell.split() else "").strip().lower()
+                if raw_val not in STERN_LEVELS:
+                    problems.append(
+                        f"Reviewer sternness is '{raw_val or '(empty)'}'. Use one of: {', '.join(STERN_LEVELS)}."
+                    )
+
+    # 6. Lessons seen twice or more should become rules (a warning, not a failure).
     #    Mark a repeat by adding "(x2)", "(x3)"... to the end of the lesson's line.
     promote = []
     in_lessons = False

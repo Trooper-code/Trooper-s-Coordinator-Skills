@@ -64,7 +64,7 @@ story behind it is on [Inspiration](https://github.com/Trooper-code/Trooper-s-Co
 
 They work on their own, but they're built to be used together.
 
-**New in v1.6.0:** native **Google Antigravity** orchestration (direct worker subagent dispatch and `/swarm` with zero copy-paste) and [XERJ index mode](#xerj-index-mode-local-semantic-search-for-any-repo) for indexing local or reference repos into a local XERJ node for `file:line` lookup across MCP-connected agents. Plus [release mode](#release-mode-no-more-hand-written-release-notes), [research import](#research-import-deep-research-as-leads-not-facts), a [copyright guard](#copyright-guard), [version-aware facts](#version-aware-facts), a decisions log, a research index, [agent profiles](#agent-profiles) and [seven check scripts](#the-check-scripts). See the [changelog](CHANGELOG.md).
+**New in v1.6–v1.8:** native **Google Antigravity** orchestration (single worker subagent by default; explicit opt-in `/swarm` and parallel workers), [upgrade mode](#upgrade-mode-keep-existing-projects-in-sync), a one-command [installer script](#install), [reviewer sternness presets](#reviewer-sternness), and [XERJ index mode](#xerj-index-mode-local-semantic-search-for-any-repo). Plus [release mode](#release-mode-no-more-hand-written-release-notes), [research import](#research-import-deep-research-as-leads-not-facts), a [copyright guard](#copyright-guard), [version-aware facts](#version-aware-facts), a decisions log, a research index, [agent profiles](#agent-profiles) and [seven check scripts](#the-check-scripts). See the [changelog](CHANGELOG.md).
 
 ## How it works
 
@@ -302,6 +302,25 @@ What the coordinator does:
 `MILESTONES.md`, `DECISIONS.md`, `docs/research/INDEX.md`) still own verified project truth, and XERJ's data
 directory is never committed to git.
 
+### Upgrade mode: keep existing projects in sync
+
+```
+Use agent-coordinator. Upgrade coordinator files.
+```
+When you update these skills, run Upgrade mode inside any already-adopted repo. The coordinator:
+- syncs the seven check scripts and `hooks/pre-commit` inside whichever folder (`scripts/` or `docs/scripts/`) the project already uses;
+- audits `AGENTS.md` and `docs/HANDOFF.md` for newly added template sections (like the Role gate or `Reviewer sternness`) without overwriting project content;
+- re-runs the updated checks, commits in one commit, and reminds you to re-copy `.git/hooks/pre-commit` if the hook changed.
+
+### Single worker by default (explicit opt-in for swarms)
+
+In Google Antigravity, the coordinator spawns **one worker subagent** by default (`invoke_subagent` on Flash in an
+isolated `share` / `branch` workspace). It **never** starts `/swarm` or spawns multiple parallel subagents on its own
+— even if a milestone looks splittable. To tackle a task with a swarm or parallel workers, tell it explicitly (e.g.
+invoke `/swarm` or say *"use a swarm"* / *"run parallel workers"*). It then follows
+[`reference/parallel-workers.md`](skills/agent-coordinator/reference/parallel-workers.md): disjoint file ownership,
+coordinator-owned `INDEX.md` and `CHANGELOG.md`, dependency-order merging, and full re-testing on the combined result.
+
 ### Copyright guard
 
 [`check-safe-to-publish.py`](templates/scripts/check-safe-to-publish.py) runs as a pre-commit hook
@@ -375,16 +394,27 @@ the wiki.
 
 ## Install
 
-**Google Antigravity (recommended — native orchestrator):** unzip each skill's `.zip` from the
-[latest release](https://github.com/Trooper-code/Trooper-s-Coordinator-Skills/releases/latest) into
-`~/.gemini/config/skills/` (all projects; on Windows: `%USERPROFILE%\.gemini\config\skills\`) or
-`<your-project>/.agents/skills/` (one project). The zips include the `templates/` folder the skill copies from.
-Installing from a clone instead? Copy each folder from `skills/`, then copy the repo's `templates/` folder into each
-one (e.g. `~/.gemini/config/skills/agent-coordinator/templates/`).
+**One-command install / update (Python 3.9+, stdlib only):**
 
-**Other skill-capable agents:** unzip or upload each skill's `.zip` from the
-[latest release](https://github.com/Trooper-code/Trooper-s-Coordinator-Skills/releases/latest) into your agent's skills
-directory.
+From a local clone (bundles `templates/` into each skill, matching the release zips):
+```sh
+python scripts/install.py                           # installs to ~/.gemini/config/skills/ (all projects)
+python scripts/install.py --project path/to/repo    # installs to <repo>/.agents/skills/ (one project)
+python scripts/install.py --dest path/to/skills     # custom skills folder
+```
+
+Or download directly from GitHub Releases (no manual unzipping):
+```sh
+python scripts/install.py --from-github
+python scripts/install.py --from-github --version v1.8.0
+```
+Add `--dry-run` to preview without writing anything.
+
+**Manual zip install (Google Antigravity & other skill-capable agents):** unzip each skill's `.zip` from the
+[latest release](https://github.com/Trooper-code/Trooper-s-Coordinator-Skills/releases/latest) into
+`~/.gemini/config/skills/` (all projects; on Windows: `%USERPROFILE%\.gemini\config\skills\`),
+`<your-project>/.agents/skills/` (one project), or your agent's skills directory. The zips include the `templates/`
+folder the skill copies from.
 
 **Already have a skill with the same name?** Rename the folder and the `name:` line in its `SKILL.md` first, or
 the two will clash.
@@ -506,11 +536,13 @@ Just want to know where things stand? `Use agent-coordinator. Status.`
 
 | Say | What happens |
 |-----|--------------|
+| `Use agent-coordinator. Upgrade coordinator files.` | Syncs `scripts/*.py`, `hooks/pre-commit`, and missing template sections in an already-adopted repo |
 | `Use agent-coordinator. Import research:` + paste | Deep-research results filed as unverified claims, conflicts flagged, a verify prompt for the agent |
 | `Use agent-coordinator. Index <repo> with XERJ.` | Indexes a local or cloned repo into your local XERJ node under an isolated prefix, stores an orientation memory, and verifies `file:line` lookup |
 | `Use agent-coordinator. Release v1.2.0.` | Changelog entry written, tagged, release notes generated by CI |
 | `Use agent-coordinator. Status.` | Five-line status from two files |
 | `Set reviewer sternness to strict.` | Changes review verdict and follow-up prompt tone (`gentle`, `direct`, `strict`, `drill-sergeant`) |
+| `Use a swarm / parallel workers for M3.` | Opts in to multi-worker dispatch with disjoint file scopes (default is always 1 worker subagent) |
 | `Update the handoff.` | `project-handoff`: findings saved, `HANDOFF.md` rewritten and checked, committed |
 
 **Full guide:** the [wiki](https://github.com/Trooper-code/Trooper-s-Coordinator-Skills/wiki) covers the whole
@@ -524,7 +556,7 @@ skills/
   project-handoff/SKILL.md
 CHANGELOG.md        what changed in each release
 skills/agent-coordinator/reference/
-  release.md, research-import.md, reviewer-sternness.md, scripts.md, xerj-index.md   detail for those modes
+  parallel-workers.md, release.md, research-import.md, reviewer-sternness.md, scripts.md, upgrade.md, xerj-index.md
 templates/                      copied into your project (bundled inside the release zips too)
   AGENTS.md                  -> AGENTS.md (repo root)
   HANDOFF.md                 -> docs/HANDOFF.md
@@ -538,6 +570,7 @@ templates/                      copied into your project (bundled inside the rel
   github/workflows/*.yml     -> .github/workflows/ (checks, release)
   agents/*.md                   agent profiles for the AGENTS.md agent-specific section
 docs/wiki/                      source of the wiki pages
+scripts/install.py              one-command installer / updater for the skills (local clone or GitHub Release)
 scripts/validate.py             checks skills, the files they mention, and every link (CI)
 tests/                          script tests (CI) and SCENARIOS.md, the manual skill checklist
 .github/workflows/ci.yml        CI, plus release zips and changelog notes on tags

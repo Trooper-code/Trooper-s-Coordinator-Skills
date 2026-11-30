@@ -71,6 +71,12 @@ cases = [
      GOOD.replace("## Rules\n- x", "## Rules\n- [save](docs/research/save.md)"), True, 1, "doesn't exist"),
     ("repeat marker with trailing punctuation", GOOD.replace("## Lessons\n- x", "## Lessons\n- tests wrote real logs (x2)."),
      True, 0, "promote it to a rule"),
+    ("valid reviewer sternness preset passes",
+     GOOD.replace("Rules: `AGENTS.md`", "| What | Where |\n|------|-------|\n| Coding agent | Antigravity (rules: `AGENTS.md`) |\n| Reviewer sternness | `strict` (`gentle` | `direct` | `strict` | `drill-sergeant`) |"),
+     True, 0, "OK"),
+    ("invalid reviewer sternness preset fails",
+     GOOD.replace("Rules: `AGENTS.md`", "| What | Where |\n|------|-------|\n| Coding agent | Antigravity (rules: `AGENTS.md`) |\n| Reviewer sternness | `brutal` |"),
+     True, 1, "Reviewer sternness is 'brutal'"),
 ]
 failed = 0
 for name, text, files, want_code, want_text in cases:
