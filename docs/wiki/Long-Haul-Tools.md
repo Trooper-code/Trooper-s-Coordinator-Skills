@@ -5,6 +5,7 @@ code search with XERJ, memory that notices when it goes stale, and a guard again
 
 | Tool | Say / run | Section |
 |------|-----------|---------|
+| Upgrade mode | `Use agent-coordinator. Upgrade coordinator files.` | [Upgrade mode](#upgrade-mode) |
 | Release mode | `Use agent-coordinator. Release v1.2.0.` | [Release mode](#release-mode) |
 | Research import | `Use agent-coordinator. Import research:` + paste | [Research import](#research-import) |
 | XERJ index mode | `Use agent-coordinator. Index <repo> with XERJ.` | [XERJ index mode](#xerj-index-mode) |
@@ -14,6 +15,18 @@ code search with XERJ, memory that notices when it goes stale, and a guard again
 | Research index | `docs/research/INDEX.md` | [Research index](#research-index) |
 | Lessons → rules | `(x2)` on a lesson | [Lessons become rules](#lessons-become-rules) |
 | Check scripts | `scripts/*.py` | [The check scripts](#the-check-scripts) |
+
+## Upgrade mode
+When you update these skills and want an **already-adopted** repo to pick up newer check scripts, hook fixes, or new
+template sections, say `Use agent-coordinator. Upgrade coordinator files.`
+1. The coordinator finds whichever scripts folder the project already uses (`scripts/` or `docs/scripts/`) without
+   moving it.
+2. It syncs the seven check scripts and `<scripts-dir>/hooks/pre-commit` from the skill's `templates/`, preserving any
+   project-specific script settings.
+3. It audits `AGENTS.md`, `docs/HANDOFF.md`, and `docs/reports/TEMPLATE.md` for missing sections (such as the Role gate
+   or `Reviewer sternness`) without overwriting project content.
+4. It runs the updated checks (`check-handoff.py`, `check-research.py`, `check-safe-to-publish.py`), commits the
+   upgrade in one commit, and reminds you to re-copy `.git/hooks/pre-commit` if the hook changed.
 
 ## Release mode
 When milestones are merged and tested, say `Use agent-coordinator. Release v1.2.0.`

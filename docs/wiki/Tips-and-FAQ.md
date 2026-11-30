@@ -75,7 +75,20 @@ under `docs/`. The coordinator, the pre-commit hook and both workflow templates 
 has. Keep all the scripts in one of them, not split between the two. The full layout is in the README under
 "Where everything goes".
 
+**Why does Antigravity only spawn one worker subagent instead of a swarm?**
+By design. One worker subagent is the default so the coordinator doesn't burn quota or create merge conflicts on normal
+milestones. If you want a swarm or parallel workers for a big multi-part task, tell it explicitly (invoke `/swarm` or
+say *"use a swarm"* / *"run parallel workers"*).
+
+**How do I update an already-adopted project when these skills get new scripts or rules?**
+First update your installed skills with `python scripts/install.py` (or `python scripts/install.py --from-github`),
+then inside your project say `Use agent-coordinator. Upgrade coordinator files.` It syncs `scripts/` and flags missing
+template sections without overwriting your project's docs.
+
 **Where do the skills themselves go?**
-- Google Antigravity: `~/.gemini/config/skills/<skill>/` for all projects (`%USERPROFILE%\.gemini\config\skills\` on Windows), or
+- Quickest way: run `python scripts/install.py` from a clone (or `python scripts/install.py --from-github` to pull the
+  latest release zips) — installs to `~/.gemini/config/skills/` by default, or pass `--project <repo>` for
+  `<repo>/.agents/skills/`.
+- Manual install (Google Antigravity): `~/.gemini/config/skills/<skill>/` for all projects (`%USERPROFILE%\.gemini\config\skills\` on Windows), or
   `<project>/.agents/skills/<skill>/` for one.
 - Other skill-capable agents: unzip or upload each zip from the latest release into your agent's skills directory.

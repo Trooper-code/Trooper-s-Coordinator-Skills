@@ -1,6 +1,6 @@
 ---
 name: agent-coordinator
-description: Use on projects where a coordinator orchestrates worker agents (built-in Antigravity subagents/swarms or a separate coding agent like Codex, Cursor, or another chat) to do research and heavy coding, and when starting a new project, adopting an existing project, indexing a repo into XERJ for lookup, importing research results, cutting a release, or asking for project status. The coordinator sets up the project, writes self-contained prompts, dispatches workers, reviews branches and reports, and handles merges and tags.
+description: Use on projects where a coordinator orchestrates worker agents (built-in Antigravity subagents/swarms or a separate coding agent like Codex, Cursor, or another chat) to do research and heavy coding, and when starting a new project, adopting an existing project, upgrading coordinator files, indexing a repo into XERJ for lookup, importing research results, cutting a release, or asking for project status. The coordinator sets up the project, writes self-contained prompts, dispatches workers, reviews branches and reports, and handles merges and tags.
 ---
 
 # Agent coordinator
@@ -31,6 +31,8 @@ a project's existing scripts.
 | "import research", pasted deep-research results | **Research import**: follow `reference/research-import.md` |
 | "index with xerj", "adopt for xerj", "xerj lookup" | **XERJ index**: follow `reference/xerj-index.md` |
 | "reviewer sternness", "set sternness to …" | **Reviewer sternness**: follow `reference/reviewer-sternness.md` |
+| "upgrade coordinator", "sync coordinator files" | **Upgrade**: follow `reference/upgrade.md` |
+| user explicitly asks for a swarm or parallel workers | **Parallel / Swarm**: follow `reference/parallel-workers.md` |
 | repo has `docs/HANDOFF.md` | **Continue**: read HANDOFF.md, the status board and the docs it points to, then do its "First thing to do" |
 | repo has code or docs, no HANDOFF.md | **Adopt** (below) |
 | empty repo (or only README/LICENSE/.gitignore) | **Kickoff** (below) |
@@ -132,7 +134,7 @@ context). Sections, as in `templates/PROMPT.md`:
 1. **Read first**: `AGENTS.md` first; then `docs/research/INDEX.md` and the sections this task needs; any
    `DECISIONS.md` entries it touches.
 2. **Goal**: one or two sentences.
-3. **Branch**: the name, and which tag to branch from.
+3. **Branch**: the name, and which tag to branch from (or `from \`main\`` for M1 before the first tag exists).
 4. **Known facts**: exact paths, addresses, offsets, values; each **confirmed** or **unverified**, with evidence.
 5. **Tasks**: numbered. If `check-research.py` found facts proven on older tool versions that this task relies on,
    re-checking them is a task.
@@ -146,18 +148,18 @@ Run `check-prompt.py` on it, fix what it reports, and commit it before dispatchi
 
 **Naming tools.** Process skills (e.g. superpowers: `systematic-debugging`, `test-driven-development`,
 `verification-before-completion`); analysis or reverse-engineering toolkits (their claims need proof by emulation,
-a test or a real run; keep high-privilege features read-only on the user's files); multi-agent "swarm" modes only
-for big tasks that split into independent parts — a swarm prompt spells out each worker's part, files and
-done-criteria, and says the verifiers run the repo's tests.
+a test or a real run; keep high-privilege features read-only on the user's files); multi-agent / swarm instructions
+**only** when the user explicitly asked to tackle the task with a swarm or parallel workers (see
+`reference/parallel-workers.md`).
 
 ## Dispatching a worker
 Once the prompt passes `check-prompt.py` and is committed:
 
 - **Native orchestrator (Antigravity subagents — default when `invoke_subagent` is available and no external agent was
   requested):**
-  1. Launch a worker subagent with `invoke_subagent` (`TypeName: "self"`, `Workspace: "share"` or `"branch"` so it gets
-     an isolated git working copy, and `Model: "flash"` by default for grunt work — or `"inherit"` / `"pro"` if the
-     task requires deep reasoning or the user asked for it).
+  1. **Default is ONE worker subagent.** Launch a single worker with `invoke_subagent` (`TypeName: "self"`,
+     `Workspace: "share"` or `"branch"` so it gets an isolated git working copy, and `Model: "flash"` by default for
+     grunt work — or `"inherit"` / `"pro"` if the task requires deep reasoning or the user asked for it).
   2. In the subagent's prompt, state explicitly:
      - **Role lock:** "You are a **worker**, not the coordinator. Do **not** load `agent-coordinator` or
        `project-handoff`."
@@ -166,8 +168,11 @@ Once the prompt passes `check-prompt.py` and is committed:
        named branch, push the branch if a remote is configured, and reply with the report path plus a 3-line summary."
   3. Stop calling tools and wait for the subagent's notification (no polling). When it returns, go straight to
      **Reviewing the agent's work**.
-  4. For big tasks that cleanly split into independent parts, use `/swarm` (only when the user invoked it) or parallel
-     `invoke_subagent` calls with isolated workspaces, each with its own file scope and done-criteria.
+  4. **Explicit opt-in only for swarms / parallel workers:** **never** start a `/swarm` or spawn multiple parallel
+     subagents on your own — even if a milestone looks splittable. Only use `/swarm` or multiple parallel
+     `invoke_subagent` calls when the user explicitly asks to tackle the task with a swarm or parallel workers (e.g.
+     invokes `/swarm` or says "use a swarm" / "run parallel workers"), then follow `reference/parallel-workers.md`. If
+     parallelizing looks worthwhile and the user didn't ask, stick to one worker or ask first.
 - **External coding agent or manual handoff (when the user uses another app/chat or prefers manual dispatch):**
   - Give the user the one-line instruction to paste into the agent, e.g.
     `Read and follow docs/prompts/M5-p4b-save-format.md.`

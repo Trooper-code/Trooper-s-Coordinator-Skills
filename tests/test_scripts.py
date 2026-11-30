@@ -5,6 +5,7 @@ Run locally with:  python tests/test_scripts.py
 CI runs it on every push. Each test builds a throwaway repo in a temp folder, runs a script against it, and checks
 the exit code and the message. Only uses the Python standard library (plus git, for the publish check).
 """
+import io
 import json
 import os
 import re
@@ -13,15 +14,23 @@ import sys
 import tempfile
 import textwrap
 import unittest
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "templates" / "scripts"
+INSTALLER = ROOT / "scripts" / "install.py"
 
 
 def run(script: str, *args: str, cwd: Path, env: dict | None = None) -> tuple[int, str]:
-    r = subprocess.run([sys.executable, "-I", str(SCRIPTS / script), *args], cwd=cwd, capture_output=True,
-                       text=True, env={**os.environ, **(env or {})})
+    r = subprocess.run([sys.executable, "-I", "-X", "utf8", str(SCRIPTS / script), *args], cwd=cwd,
+                       capture_output=True, text=True, encoding="utf-8", env={**os.environ, **(env or {})})
+    return r.returncode, r.stdout + r.stderr
+
+
+def run_repo_script(script_path: Path, *args: str, cwd: Path, env: dict | None = None) -> tuple[int, str]:
+    r = subprocess.run([sys.executable, "-I", "-X", "utf8", str(script_path), *args], cwd=cwd,
+                       capture_output=True, text=True, encoding="utf-8", env={**os.environ, **(env or {})})
     return r.returncode, r.stdout + r.stderr
 
 
@@ -482,6 +491,26 @@ class Prompt(Temp):
         self.assertIn("'## Goal' is empty", out)
         self.assertIn("tag to branch from", out)
 
+    def test_m1_branch_from_main_allowed(self):
+        ok = GOOD_PROMPT.replace("`m2-save-format`, branched from tag `m1`.",
+                                 "`m1-cli-skeleton`, branched from `main`.")
+        code, out = self.check(ok)
+        self.assertEqual(code, 0, out)
+
+    def test_branch_from_main_still_needs_feature_branch_name(self):
+        bad = GOOD_PROMPT.replace("`m2-save-format`, branched from tag `m1`.",
+                                  "Branched from `main`.")
+        code, out = self.check(bad)
+        self.assertEqual(code, 1)
+        self.assertIn("tag to branch from", out)
+
+    def test_branch_from_arbitrary_branch_rejected(self):
+        bad = GOOD_PROMPT.replace("`m2-save-format`, branched from tag `m1`.",
+                                  "`m2-save-format`, branched from `feature-wip`.")
+        code, out = self.check(bad)
+        self.assertEqual(code, 1)
+        self.assertIn("tag to branch from", out)
+
 
 # ---------------------------------------------------------------- placeholder lists stay in step with the templates
 class Placeholders(unittest.TestCase):
@@ -558,6 +587,56 @@ class DetectMode(Temp):
         code, out = run("detect-mode.py", str(self.repo / "nope"), "--json", cwd=self.repo)
         self.assertEqual(code, 1)
         self.assertIn("error", json.loads(out))
+
+
+# ---------------------------------------------------------------- scripts/install.py
+class Installer(Temp):
+    def test_local_install_bundles_templates(self):
+        dest = self.repo / "skills-out"
+        code, out = run_repo_script(INSTALLER, "--dest", str(dest), cwd=ROOT)
+        self.assertEqual(code, 0, out)
+        for skill in ("agent-coordinator", "project-handoff"):
+            self.assertTrue((dest / skill / "SKILL.md").is_file())
+            self.assertTrue((dest / skill / "templates" / "AGENTS.md").is_file())
+            self.assertTrue((dest / skill / "templates" / "scripts" / "check-handoff.py").is_file())
+        self.assertTrue((dest / "agent-coordinator" / "reference" / "upgrade.md").is_file())
+        self.assertTrue((dest / "agent-coordinator" / "reference" / "parallel-workers.md").is_file())
+
+    def test_project_flag_and_single_skill(self):
+        proj = self.repo / "my-proj"
+        proj.mkdir()
+        code, out = run_repo_script(INSTALLER, "--project", str(proj), "--skill", "agent-coordinator", cwd=ROOT)
+        self.assertEqual(code, 0, out)
+        self.assertTrue((proj / ".agents" / "skills" / "agent-coordinator" / "SKILL.md").is_file())
+        self.assertFalse((proj / ".agents" / "skills" / "project-handoff").exists())
+
+    def test_dry_run_writes_nothing(self):
+        dest = self.repo / "dry-out"
+        code, out = run_repo_script(INSTALLER, "--dest", str(dest), "--dry-run", cwd=ROOT)
+        self.assertEqual(code, 0, out)
+        self.assertIn("Would install", out)
+        self.assertFalse(dest.exists())
+
+    def test_zip_install_and_blocks_zip_slip(self):
+        good_zip = self.repo / "good.zip"
+        with zipfile.ZipFile(good_zip, "w") as zf:
+            zf.writestr("agent-coordinator/SKILL.md", "---\nname: agent-coordinator\n---\n")
+            zf.writestr("agent-coordinator/templates/AGENTS.md", "# rules\n")
+        dest = self.repo / "from-zip"
+        code, out = run_repo_script(
+            INSTALLER, "--dest", str(dest), "--skill", "agent-coordinator", "--zip-file", str(good_zip), cwd=ROOT
+        )
+        self.assertEqual(code, 0, out)
+        self.assertTrue((dest / "agent-coordinator" / "templates" / "AGENTS.md").is_file())
+
+        bad_zip = self.repo / "bad.zip"
+        with zipfile.ZipFile(bad_zip, "w") as zf:
+            zf.writestr("../escape.txt", "nope")
+        code, out = run_repo_script(
+            INSTALLER, "--dest", str(dest), "--skill", "agent-coordinator", "--zip-file", str(bad_zip), cwd=ROOT
+        )
+        self.assertEqual(code, 1, out)
+        self.assertIn("Unsafe zip entry", out)
 
 
 if __name__ == "__main__":

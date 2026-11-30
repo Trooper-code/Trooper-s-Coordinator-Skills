@@ -67,5 +67,9 @@ Open new investigations or do big bug fixes itself. If checking something needs 
 tracing, it goes into the next prompt instead. That rule is what keeps the reasoning model cheap.
 
 ## When to use a swarm / multi-agent mode
-Only when the task splits into **independent** parts (unrelated subsystems, or build + tests + docs at once).
-It burns quota fast. Never use it for one linear trace or a small fix.
+**Explicit opt-in only.** In Antigravity, the default is **one worker subagent** per milestone/task. The coordinator
+never spawns `/swarm` or multiple parallel subagents on its own — even if a milestone looks splittable. Tell it
+explicitly when you want a swarm or parallel workers (e.g. invoke `/swarm` or say *"use a swarm"* / *"run parallel
+workers"*). It then splits disjoint file ownership, keeps shared index/log files coordinator-owned, merges in order,
+and re-runs the full test suite on the combined result. Never use parallel workers for one linear trace or a small fix;
+they burn quota fast.

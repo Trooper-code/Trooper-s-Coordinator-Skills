@@ -66,8 +66,14 @@ def main() -> int:
         problems.append("'Read first' must list AGENTS.md first, so the agent loads its standing rules.")
 
     branch = secs.get("branch", "")
-    if "branch" in secs and not (re.search(r"`[^`]+`", branch) and re.search(r"\btag\s+`[^`]+`", branch, re.I)):
-        problems.append("'Branch' needs the branch name in backticks and the tag to branch from, e.g. "
+    has_branch = len(re.findall(r"`[^`]+`", branch)) >= 2
+    has_base = bool(
+        re.search(r"\btag\s+`[^`]+`", branch, re.I)
+        or re.search(r"\bfrom\s+(?:branch\s+)?`(?:main|master)`", branch, re.I)
+    )
+    if "branch" in secs and not (has_branch and has_base):
+        problems.append("'Branch' needs the branch name in backticks and the tag to branch from "
+                        "(or `from `main`` for M1 before the first tag), e.g. "
                         "`m2-save-format`, branched from tag `m1`.")
 
     facts = secs.get("known facts", "")
