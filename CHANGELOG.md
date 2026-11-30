@@ -1,5 +1,26 @@
 # Changelog
 
+## v1.8.1
+XERJ staleness guard, incremental refresh guidance, and lead-not-evidence rules.
+
+### Changed
+- **XERJ hits are leads, not evidence.** Added an explicit rule in `templates/AGENTS.md` and
+  `skills/agent-coordinator/reference/xerj-index.md` requiring workers and reviewers to verify against the real file
+  on the branch before citing paths, symbols, or line numbers from XERJ (or any external search index).
+- **Faster XERJ refreshes & optional live watch.** Updated `skills/agent-coordinator/reference/xerj-index.md`,
+  `README.md`, and `docs/wiki/Long-Haul-Tools.md` to use incremental `xerj autoindex` refreshes (keeping
+  `xerj autoindex remove` for full resets only) and documented optional `--no-graph --watch` for fast-moving repos.
+
+### Fixed
+- **Stale XERJ index detection.** `templates/scripts/check-handoff.py` now checks any `XERJ` row in `## Setup` or
+  `## Tool versions` (e.g. `| XERJ index | <slug> @ <short-sha> |`) against local `HEAD` and prints a non-failing
+  refresh note when the index lags behind — without breaking CI or offline clones.
+
+### Upgrading
+- Run `python scripts/install.py` from a clone (or `python scripts/install.py --from-github`), then run
+  `Use agent-coordinator. Upgrade coordinator files.` in existing projects to update `check-handoff.py` and
+  `AGENTS.md`.
+
 ## v1.8.0
 Upgrade mode for existing projects, explicit opt-in for swarms/parallel workers, a one-command installer script, and checker polish.
 
