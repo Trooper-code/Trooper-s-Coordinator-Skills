@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Checks docs/HANDOFF.md before it's committed, so the next chat starts from a small, accurate file.
+"""Checks docs/HANDOFF.md (or docs/handoffs/*.md in Team Mode) before it's committed, so the next chat starts from a small, accurate file.
 
 Copy this file to scripts/check-handoff.py in your project, then run:
 
-    python scripts/check-handoff.py              # checks docs/HANDOFF.md
+    python scripts/check-handoff.py              # checks docs/HANDOFF.md and/or docs/handoffs/*.md
     python scripts/check-handoff.py path/to/HANDOFF.md
 
 It checks that:
@@ -52,7 +52,11 @@ def find_repo_root(start: Path) -> Path:
     for p in [start, *start.parents]:
         if (p / ".git").exists():
             return p
-    return start.parent.parent  # docs/HANDOFF.md -> repo root, if there's no .git (e.g. a copied folder)
+    if start.name == "handoffs" and start.parent.name == "docs":
+        return start.parent.parent  # docs/handoffs/<handle>.md -> repo root
+    if start.name == "docs":
+        return start.parent  # docs/HANDOFF.md -> repo root
+    return start.parent.parent
 
 
 def _git_head(root: Path) -> Optional[Tuple[str, str]]:
@@ -157,8 +161,8 @@ def _xerj_staleness_notes(lines: List[str], root: Path) -> List[str]:
     return notes
 
 
-def main() -> int:
-    handoff = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/HANDOFF.md").resolve()
+def check_one(handoff: Path) -> int:
+    handoff = handoff.resolve()
     if not handoff.exists():
         print(f"Can't find {handoff}. Run this from the repo root, or pass the path to HANDOFF.md.")
         return 1
@@ -178,15 +182,20 @@ def main() -> int:
     if len(raw) > MAX_BYTES:
         problems.append(f"{len(raw)} bytes (budget {MAX_BYTES}). Same fix as above.")
 
-    # 2. Required sections (## headings, case-insensitive)
+    # 2. Required sections (## headings, case-insensitive).
+    #    In Team Mode (docs/handoffs/<handle>.md with docs/TEAM.md), Tool versions may live in docs/TEAM.md instead.
+    is_team_handoff = handoff.parent.name == "handoffs" and (root / "docs" / "TEAM.md").exists()
+    required_sections = [
+        s for s in REQUIRED_SECTIONS if not (is_team_handoff and s.lower() == "tool versions")
+    ]
     headings = {m.group(1).strip().lower() for m in re.finditer(r"^##\s+(.+?)\s*$", text, re.M)}
-    for section in REQUIRED_SECTIONS:
+    for section in required_sections:
         if section.lower() not in headings:
             problems.append(f"missing section '## {section}'. Add it (see templates/HANDOFF.md).")
 
     # 3. Ends with the agent-summary line: it must come after the last required section (normally Lessons).
     #    A pasted summary may contain its own "## " headings, so look from the last *required* section onward.
-    required = {s.lower() for s in REQUIRED_SECTIONS}
+    required = {s.lower() for s in required_sections}
     last_required = max(
         (i for i, l in enumerate(lines) if l.startswith("## ") and l[3:].strip().lower() in required), default=-1
     )
@@ -267,6 +276,26 @@ def main() -> int:
         return 1
     print(f"{rel}: OK ({len(lines)} lines, {len(raw)} bytes)")
     return 0
+
+
+def main() -> int:
+    if len(sys.argv) > 1:
+        targets = [Path(arg) for arg in sys.argv[1:]]
+    else:
+        targets = []
+        solo = Path("docs/HANDOFF.md")
+        if solo.exists():
+            targets.append(solo)
+        team_dir = Path("docs/handoffs")
+        if team_dir.is_dir():
+            targets.extend(sorted(team_dir.glob("*.md")))
+        if not targets:
+            targets = [solo]  # prints the standard missing-file message
+    rc = 0
+    for target in targets:
+        if check_one(target) != 0:
+            rc = 1
+    return rc
 
 
 if __name__ == "__main__":

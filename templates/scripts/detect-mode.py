@@ -58,7 +58,14 @@ def user_files(repo: Path) -> list[Path]:
 def detect(repo: Path) -> dict:
     files = user_files(repo)
     meaningful = [p for p in files if p.relative_to(repo).as_posix().lower() not in STARTER_FILES]
-    if (repo / "docs" / "HANDOFF.md").exists():
+    team_file = (repo / "docs" / "TEAM.md").exists()
+    team_handoffs = (
+        sorted(p.relative_to(repo).as_posix() for p in (repo / "docs" / "handoffs").glob("*.md"))
+        if (repo / "docs" / "handoffs").is_dir()
+        else []
+    )
+    team_mode = team_file or bool(team_handoffs)
+    if (repo / "docs" / "HANDOFF.md").exists() or team_mode:
         mode = "continue"
     elif meaningful:
         mode = "adopt"
@@ -70,15 +77,21 @@ def detect(repo: Path) -> dict:
                        next((d for d in SCRIPT_DIRS if (repo / d).is_dir()), SCRIPT_DIRS[0]))
 
     def exists(rel: str) -> bool:
+        if rel == "docs/HANDOFF.md" and team_mode:
+            return True
         if rel.startswith("scripts/"):
             rel = scripts_dir + rel[len("scripts"):]
         return (repo / rel.rstrip("/")).exists()
 
     def shown(rel: str) -> str:
+        if rel == "docs/HANDOFF.md" and team_mode and not (repo / "docs" / "HANDOFF.md").exists():
+            return "docs/TEAM.md" if team_file else "docs/handoffs/"
         return scripts_dir + rel[len("scripts"):] if rel.startswith("scripts/") else rel
 
     return {
         "mode": mode,
+        "team_mode": team_mode,
+        "handoffs": team_handoffs,
         "files": len(files),
         "scripts_dir": scripts_dir,
         "have": [shown(f) for f in WORKFLOW_FILES if exists(f)],
@@ -99,10 +112,13 @@ def main() -> int:
     if "--json" in sys.argv:
         print(json.dumps(r, indent=2))
         return 0
-    why = {"continue": "docs/HANDOFF.md exists",
+    why = {"continue": "docs/TEAM.md / docs/handoffs/ exists (Team Mode)" if r["team_mode"] else "docs/HANDOFF.md exists",
            "adopt": "it has code or docs but no docs/HANDOFF.md",
            "kickoff": "it's empty apart from starter files"}[r["mode"]]
     print(f"Mode: {r['mode']} ({why})")
+    if r["team_mode"]:
+        listed = ", ".join(r["handoffs"]) if r["handoffs"] else "none yet"
+        print(f"Team mode: yes (handoffs: {listed}; use 'Join this project as <handle>' if you don't have one yet)")
     print(f"Scripts folder: {r['scripts_dir']}/")
     print(f"Workflow files present: {', '.join(r['have']) or 'none'}")
     print(f"Workflow files missing: {', '.join(r['missing']) or 'none'}")

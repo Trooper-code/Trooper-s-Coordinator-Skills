@@ -169,5 +169,44 @@ def run_git_xerj_tests():
     return failures
 
 
+def run_team_mode_tests():
+    """Tests per-person handoffs under docs/handoffs/<handle>.md with docs/TEAM.md."""
+    failures = 0
+    with tempfile.TemporaryDirectory() as d:
+        repo = Path(d)
+        (repo / ".git").mkdir()
+        (repo / "docs" / "handoffs").mkdir(parents=True)
+        (repo / "docs" / "research").mkdir(parents=True)
+        (repo / "docs" / "prompts").mkdir()
+        (repo / "AGENTS.md").write_text("x")
+        (repo / "docs" / "research" / "save.md").write_text("x")
+        (repo / "docs" / "prompts" / "M1-a.md").write_text("x")
+        (repo / "docs" / "TEAM.md").write_text("# Team\n## Tool versions\n| godot | 4.3 |\n")
+
+        # Team handoff without ## Tool versions passes because docs/TEAM.md owns it
+        team_handoff = GOOD.replace("## Tool versions\n| dotnet | 8.0.1 |\n", "")
+        (repo / "docs" / "handoffs" / "josh.md").write_text(team_handoff)
+        (repo / "docs" / "handoffs" / "mike.md").write_text(team_handoff)
+
+        # Running with no args from repo root checks every file in docs/handoffs/
+        r = subprocess.run([sys.executable, "-I", str(CHECKER)], cwd=repo, capture_output=True, text=True)
+        ok = r.returncode == 0 and "josh.md" in r.stdout and "mike.md" in r.stdout and "OK" in r.stdout
+        print(f"{'PASS' if ok else 'FAIL'}: team mode checks all docs/handoffs/*.md without Tool versions")
+        if not ok:
+            failures += 1
+            print(f"  exit {r.returncode}, output:\n{r.stdout}")
+
+        # One broken team handoff fails the whole run
+        (repo / "docs" / "handoffs" / "mike.md").write_text(team_handoff.replace("## Lessons\n- x\n", ""))
+        r = subprocess.run([sys.executable, "-I", str(CHECKER)], cwd=repo, capture_output=True, text=True)
+        ok = r.returncode == 1 and "missing section '## Lessons'" in r.stdout
+        print(f"{'PASS' if ok else 'FAIL'}: broken team handoff fails no-arg run")
+        if not ok:
+            failures += 1
+            print(f"  exit {r.returncode}, output:\n{r.stdout}")
+    return failures
+
+
 failed += run_git_xerj_tests()
+failed += run_team_mode_tests()
 sys.exit(1 if failed else 0)

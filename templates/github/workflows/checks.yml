@@ -26,6 +26,10 @@ jobs:
         run: python "$S/check-safe-to-publish.py"
       - name: Handoff
         run: |
-          if [ -f docs/HANDOFF.md ]; then python "$S/check-handoff.py"; else echo "No docs/HANDOFF.md yet."; fi
+          if [ -f docs/HANDOFF.md ] || ls docs/handoffs/*.md >/dev/null 2>&1; then
+            python "$S/check-handoff.py"
+          else
+            echo "No handoff file yet."
+          fi
       - name: Research (report only)
         run: python "$S/check-research.py" --warn-only

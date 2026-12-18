@@ -1,6 +1,6 @@
 ---
 name: agent-coordinator
-description: Use on projects where a coordinator orchestrates worker agents (built-in Antigravity subagents/swarms or a separate coding agent like Codex, Cursor, or another chat) to do research and heavy coding, and when starting a new project, adopting an existing project, upgrading coordinator files, indexing a repo into XERJ for lookup, importing research results, cutting a release, or asking for project status. The coordinator sets up the project, writes self-contained prompts, dispatches workers, reviews branches and reports, and handles merges and tags.
+description: Use on projects where a coordinator orchestrates worker agents (built-in Antigravity subagents/swarms or a separate coding agent like Codex, Cursor, or another chat) to do research and heavy coding, and when starting a new project, adopting an existing project, joining or running a multi-person team project, upgrading coordinator files, indexing a repo into XERJ for lookup, importing research results, cutting a release, or asking for project status. The coordinator sets up the project, writes self-contained prompts, dispatches workers, reviews branches and reports, and handles merges and tags.
 ---
 
 # Agent coordinator
@@ -32,9 +32,10 @@ a project's existing scripts.
 | "index with xerj", "adopt for xerj", "xerj lookup" | **XERJ index**: follow `reference/xerj-index.md` |
 | "reviewer sternness", "set sternness to …" | **Reviewer sternness**: follow `reference/reviewer-sternness.md` |
 | "upgrade coordinator", "sync coordinator files" | **Upgrade**: follow `reference/upgrade.md` |
+| "team mode", "multi-person", "join this project as …", or repo has `docs/TEAM.md` / `docs/handoffs/` | **Team / Join**: follow `reference/team-mode.md` |
 | user explicitly asks for a swarm or parallel workers | **Parallel / Swarm**: follow `reference/parallel-workers.md` |
-| repo has `docs/HANDOFF.md` | **Continue**: read HANDOFF.md, the status board and the docs it points to, then do its "First thing to do" |
-| repo has code or docs, no HANDOFF.md | **Adopt** (below) |
+| repo has `docs/HANDOFF.md` (or your `docs/handoffs/<handle>.md`) | **Continue**: read HANDOFF.md (plus `docs/TEAM.md` in Team Mode), the status board and the docs it points to, then do its "First thing to do" |
+| repo has code or docs, no HANDOFF.md / TEAM.md | **Adopt** (below) |
 | empty repo (or only README/LICENSE/.gitignore) | **Kickoff** (below) |
 
 If you can run commands, `python templates/scripts/detect-mode.py <repo>` decides the last three and lists the
@@ -42,7 +43,7 @@ workflow files the repo has and is missing.
 
 ## Status
 For "Use agent-coordinator. Status." or "where are we on <project>?". Cheap on purpose:
-- Read **only** `docs/MILESTONES.md` and `docs/HANDOFF.md` (and `git log --oneline -5` if you have the repo).
+- Read **only** `docs/MILESTONES.md` and `docs/HANDOFF.md` (or `docs/TEAM.md` + your `docs/handoffs/<handle>.md` in Team Mode, and `git log --oneline -5` if you have the repo).
 - Answer in about five lines: current milestone and its state, what's in progress and who has it, the last tested
   result, the next step, and anything waiting on the user.
 - Don't review, test or open other files unless asked.
@@ -234,7 +235,7 @@ After review:
 ## Session handoffs
 Pair this with the **project-handoff** skill. Suggest a handoff at the end of each review round or when context gets
 large. The switch routine:
-1. The coordinator updates `docs/HANDOFF.md`, runs `check-handoff.py`, and commits.
+1. The coordinator updates `docs/HANDOFF.md` (or only your own `docs/handoffs/<handle>.md` in Team Mode), runs `check-handoff.py`, and commits.
 2. The user runs whatever the coordinator asked for (logs, captures).
 3. If using an external agent, the user gives it its prompt (built-in subagents are dispatched directly).
 4. New coordinator chat: say `"Continue my project. Read docs/HANDOFF.md and do its First thing to do."` (or paste

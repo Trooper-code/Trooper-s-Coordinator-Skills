@@ -33,8 +33,9 @@ and merges it after the user has tested it. Follow these rules on every task, pl
   your branch before citing file paths, symbols, or line numbers in a report or research doc.
 - Keep each file's existing line endings (CRLF stays CRLF, LF stays LF).
 - Commit with the project's git identity. Small commits with clear messages.
-- Don't edit `docs/HANDOFF.md` or `docs/MILESTONES.md`. The coordinator owns them and updates them on main while
-  you work, so editing them on your branch only causes merge conflicts. Put anything they need in your report.
+- Don't edit `docs/HANDOFF.md`, `docs/handoffs/*.md`, `docs/TEAM.md`, or `docs/MILESTONES.md`. The coordinator owns
+  them and updates them while you work, so editing them on your branch only causes merge conflicts. Put anything they
+  need in your report.
 
 ## Never
 - Commit copyrighted or third-party files: games, ROMs, saves, assets, proprietary binaries or code. Reference them

@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+Multi-person Team Mode and Join Mode so two or more people can each run their own coordinator on the same repo without colliding on `HANDOFF.md` or `main`.
+
+### New
+- **Team / Multi-person mode (`skills/agent-coordinator/reference/team-mode.md`, `templates/TEAM.md`).** Splits shared project state (`docs/TEAM.md`: roster, area ownership, pinned `Tool versions`, shared-contract files) from per-person handoffs (`docs/handoffs/<handle>.md`), adds namespaced branches (`<handle>/<milestone>-<slug>`) with PR-only merges to `main`, `git fetch` before planning, and game-dev/binary-scene guardrails.
+- **Join mode.** Teammates say `Join this project as <handle>` to verify their local tool versions against `docs/TEAM.md`, install the pre-commit hook, create `docs/handoffs/<handle>.md`, and see unclaimed milestones.
+- **`templates/gitattributes`.** Sets `merge=union` on append-only logs (`docs/research/INDEX.md`, `CHANGELOG.md`) to prevent routine merge conflicts, plus optional commented Git LFS rules for original game assets.
+
+### Changed
+- **`templates/scripts/check-handoff.py`**: running with no arguments now auto-checks `docs/handoffs/*.md` (as well as `docs/HANDOFF.md` if present), and treats `## Tool versions` as optional in personal team handoffs when `docs/TEAM.md` exists.
+- **`templates/scripts/check-research.py`**: reads `## Tool versions` from `docs/TEAM.md` as well as `docs/HANDOFF.md`.
+- **`templates/scripts/detect-mode.py`**: detects Team Mode (`docs/TEAM.md` / `docs/handoffs/`), reports `team_mode` and `handoffs`, and points new teammates to Join mode.
+- **`templates/DECISIONS.md`**, **`templates/AGENTS.md`**, **`templates/github/workflows/checks.yml`**, and **`skills/project-handoff/SKILL.md`**: updated to support Team Mode (`Status: proposed | agreed` on decisions, worker protection for `docs/TEAM.md` and `docs/handoffs/*.md`, CI handoff checks for `docs/handoffs/*.md`).
+
 ## v1.8.2
 XERJ staleness note fixes: no false alarms on docs-only commits.
 

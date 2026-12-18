@@ -38,6 +38,7 @@ def repo_root() -> Path:
 ROOT = repo_root()
 # ---- Settings (paths are relative to the repo root) ----
 HANDOFF = ROOT / "docs/HANDOFF.md"
+TEAM = ROOT / "docs/TEAM.md"
 RESEARCH_DIR = ROOT / "docs/research"
 EXTRA_RESEARCH_FILES = [ROOT / "RESEARCH.md"]  # single-file projects keep research here
 INDEX = RESEARCH_DIR / "INDEX.md"
@@ -99,8 +100,8 @@ def main() -> int:
     research = [p for p in research if p != INDEX]
     issues = 0
 
-    # 1. Version drift
-    current = tool_versions(HANDOFF)
+    # 1. Version drift (reads Tool versions from docs/TEAM.md in Team Mode and/or docs/HANDOFF.md)
+    current = {**tool_versions(TEAM), **tool_versions(HANDOFF)}
     stale, unknown, stamped = [], set(), 0
     for doc in research:
         for n, line in enumerate(doc.read_text(encoding="utf-8").splitlines(), 1):
@@ -117,7 +118,8 @@ def main() -> int:
                     elif now and now != ver:
                         stale.append(f"{rel(doc)}:{n}: proven on {tag} with {tool} {ver}; now {now}. Re-check it.")
     if not current:
-        print(f"Version drift: skipped (no '## Tool versions' table found in {rel(HANDOFF)}).")
+        where = f"{rel(TEAM)} or {rel(HANDOFF)}" if TEAM.exists() else rel(HANDOFF)
+        print(f"Version drift: skipped (no '## Tool versions' table found in {where}).")
     elif stale:
         issues += len(stale)
         print(f"Version drift: {len(stale)} confirmed fact(s) were proven on older tool versions:")
