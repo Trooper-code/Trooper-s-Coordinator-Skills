@@ -12,7 +12,7 @@ Principle: **the repo docs are the record; HANDOFF.md is a short index into them
 line of HANDOFF.md, so it holds the current state and the next step, not history. Budget: about 100 lines / 10 KB.
 
 ## Files this skill expects (create them if missing)
-- `docs/HANDOFF.md` — the handoff itself.
+- `docs/HANDOFF.md` — the handoff itself (in multi-person **Team Mode**, each teammate owns `docs/handoffs/<handle>.md` and shared project state/tool versions live in `docs/TEAM.md`; only update your own handoff file).
 - `docs/MILESTONES.md` — the status board: milestones, a dated progress log, and the "Next" step.
 - Research docs — `RESEARCH.md` or `docs/research/*.md` — where findings live (formats, offsets, protocols, how things work).
 - `docs/prompts/` — prompts for the coding agent (see the agent-coordinator skill).
@@ -59,7 +59,7 @@ Starter templates: `templates/` in https://github.com/Trooper-code/Trooper-s-Coo
    user the one-line instruction to paste into it; if using a built-in orchestrator (e.g. Antigravity subagents), note
    the prompt in "First thing to do" so the new coordinator session dispatches it cleanly.
 
-5. **Update `docs/HANDOFF.md`** with this structure:
+5. **Update `docs/HANDOFF.md`** (or **only** your user's `docs/handoffs/<handle>.md` when the repo uses Team Mode with `docs/TEAM.md` / `docs/handoffs/` — never edit another teammate's handoff) with this structure:
    - **Setup**: tools and a table of folders/paths (only change what changed).
    - **Tool versions**: exact versions of the compiler, SDK, emulator, loaders, mods: whatever a mismatch could
      break. Update it whenever a version changes; the agent's report is checked against it.

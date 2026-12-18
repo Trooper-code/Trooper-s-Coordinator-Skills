@@ -330,6 +330,14 @@ class Research(Temp):
         self.assertEqual(code, 1, out)
         self.assertIn("docs/research/a.md:1: 'xenia'", out)
 
+    def test_team_md_tool_versions_used_in_team_mode(self):
+        write(self.repo, "docs/TEAM.md", HANDOFF_VERSIONS)
+        write(self.repo, "docs/research/save.md", "# Save\n## Header\nok [confirmed @ m1 | dotnet=7.0.0]\n")
+        write(self.repo, "docs/research/INDEX.md", "| Header | [save.md § Header](save.md#header) |\n")
+        code, out = run("check-research.py", cwd=self.repo)
+        self.assertEqual(code, 1, out)
+        self.assertIn("dotnet 7.0.0; now 8.0.1", out)
+
 
 # ---------------------------------------------------------------- check-report.py
 GOOD_REPORT = """
@@ -566,6 +574,16 @@ class DetectMode(Temp):
         self.assertIn("docs/scripts/check-handoff.py", r["have"])
         self.assertIn("docs/scripts/check-report.py", r["missing"])
         self.assertNotIn("scripts/check-handoff.py", r["missing"])
+
+    def test_team_mode_detected(self):
+        write(self.repo, "docs/TEAM.md", "# Team\n")
+        write(self.repo, "docs/handoffs/josh.md", "# Josh\n")
+        r = self.mode()
+        self.assertEqual(r["mode"], "continue")
+        self.assertTrue(r["team_mode"])
+        self.assertEqual(r["handoffs"], ["docs/handoffs/josh.md"])
+        self.assertIn("docs/TEAM.md", r["have"])
+        self.assertNotIn("docs/HANDOFF.md", r["missing"])
 
     def test_scripts_default_to_repo_root(self):
         write(self.repo, "src/a.c", "x")

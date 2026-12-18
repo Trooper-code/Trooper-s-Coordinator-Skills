@@ -326,6 +326,20 @@ invoke `/swarm` or say *"use a swarm"* / *"run parallel workers"*). It then foll
 [`reference/parallel-workers.md`](skills/agent-coordinator/reference/parallel-workers.md): disjoint file ownership,
 coordinator-owned `INDEX.md` and `CHANGELOG.md`, dependency-order merging, and full re-testing on the combined result.
 
+### Team mode: multiple people on the same repo
+
+Working with a friend where each person runs their own Antigravity coordinator? Enable **Team Mode**
+([`reference/team-mode.md`](skills/agent-coordinator/reference/team-mode.md)):
+- **Shared state lives in `docs/TEAM.md`** (roster, area ownership, pinned `Tool versions`, shared-contract files).
+- **Personal handoffs live in `docs/handoffs/<handle>.md`** (e.g. `josh.md`, `mike.md`) — each coordinator only edits
+  its own user's handoff, eliminating merge conflicts.
+- **Teammate onboarding ("Join mode"):** a new teammate clones the repo and says
+  `Use agent-coordinator. Join this project as <handle>.` Their coordinator checks their local tool versions against
+  `docs/TEAM.md`, sets up the pre-commit hook, creates their handoff file, and lists unclaimed milestones.
+- **Collision-free Git:** namespaced branches (`<handle>/<milestone>-<slug>`), prompts committed on feature branches,
+  `git fetch` before planning, PR-only merges to `main`, and `.gitattributes` (`merge=union` for `INDEX.md` and
+  `CHANGELOG.md`). Solo projects stay unchanged.
+
 ### Copyright guard
 
 [`check-safe-to-publish.py`](templates/scripts/check-safe-to-publish.py) runs as a pre-commit hook
