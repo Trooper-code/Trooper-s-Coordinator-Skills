@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.9.0
 Multi-person Team Mode and Join Mode so two or more people can each run their own coordinator on the same repo without colliding on `HANDOFF.md` or `main`.
 
 ### New
@@ -13,6 +13,9 @@ Multi-person Team Mode and Join Mode so two or more people can each run their ow
 - **`templates/scripts/check-research.py`**: reads `## Tool versions` from `docs/TEAM.md` as well as `docs/HANDOFF.md`.
 - **`templates/scripts/detect-mode.py`**: detects Team Mode (`docs/TEAM.md` / `docs/handoffs/`), reports `team_mode` and `handoffs`, and points new teammates to Join mode.
 - **`templates/DECISIONS.md`**, **`templates/AGENTS.md`**, **`templates/github/workflows/checks.yml`**, and **`skills/project-handoff/SKILL.md`**: updated to support Team Mode (`Status: proposed | agreed` on decisions, worker protection for `docs/TEAM.md` and `docs/handoffs/*.md`, CI handoff checks for `docs/handoffs/*.md`).
+
+### Upgrading
+- Run `python scripts/install.py --from-github` (or `git pull` then `python scripts/install.py` from a clone), then run `Use agent-coordinator. Upgrade coordinator files.` in existing projects if you want the updated check scripts. Solo projects continue working with zero changes.
 
 ## v1.8.2
 XERJ staleness note fixes: no false alarms on docs-only commits.
