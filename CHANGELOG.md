@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.9.1
 Team Mode fixes from real multi-person use: prevent lost post-merge handoffs, tag every milestone, and surface both automatically.
 
 ### Fixed
@@ -13,6 +13,9 @@ Team Mode fixes from real multi-person use: prevent lost post-merge handoffs, ta
 - **Templates (`templates/TEAM.md`, `templates/MILESTONES.md`, `templates/AGENTS.md`).** Adds the three new one-line shared rules to `TEAM.md`, a commented Team Mode table variant (with `Depends on`, `Owner`, `Owned files / area`, `Branch`) to `MILESTONES.md`, and the short PR handoff rule to the coordinator bullet in `AGENTS.md`.
 - **README (`README.md`).** Adds a short note in the Team Mode section covering milestone tagging and never committing to a merged branch.
 - **Tests (`tests/test_scripts.py`).** Adds temp bare-repo git tests for merged-branch warnings, post-merge local commits, fresh/unmerged branches, untagged/missing-tag `done` milestones (including commented tables), non-git Team Mode folders, and unchanged solo-mode output.
+
+### Upgrading
+- Run `python scripts/install.py --from-github` (or `git pull` then `python scripts/install.py` from a clone), then run `Use agent-coordinator. Upgrade coordinator files.` in existing Team Mode repos to update `detect-mode.py`. Solo projects need no changes.
 
 ## v1.9.0
 Multi-person Team Mode and Join Mode so two or more people can each run their own coordinator on the same repo without colliding on `HANDOFF.md` or `main`.
