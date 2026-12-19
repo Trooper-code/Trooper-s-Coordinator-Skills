@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+Team Mode fixes from real multi-person use: prevent lost post-merge handoffs, tag every milestone, and surface both automatically.
+
+### Fixed
+- **Merged-branch and missing-tag warnings (`templates/scripts/detect-mode.py`).** In Team Mode git repos, `detect-mode.py` now warns when the current branch is already merged into `origin/main` (including when extra local commits sit on top of a merged remote branch) and when `done` rows in `docs/MILESTONES.md` have an empty `Tag` cell or a tag missing from `git tag`. Adds `merged_branch` and `untagged_done` JSON fields in Team Mode only; solo output is unchanged.
+- **Join Mode respects protected `main` (`skills/agent-coordinator/reference/team-mode.md`).** Onboarding now creates `docs/handoffs/<handle>.md` (and any roster row) on a `<handle>/join` branch and opens a PR instead of committing directly to `main`.
+- **Prevent lost post-merge handoffs (`skills/agent-coordinator/reference/team-mode.md`, `skills/project-handoff/SKILL.md`).** Clarifies never to commit to a merged branch and to check `git branch -r --merged origin/main` before committing a Team Mode handoff, using the next milestone's branch or `<handle>/handoff` instead.
+
+### Changed
+- **Team Mode day-to-day workflow (`skills/agent-coordinator/reference/team-mode.md`).** Documents claiming on the branch (prompt + `MILESTONES.md` claim + handoff as the first commit; review-ready marker as the last), merging `origin/main` in instead of rebasing pushed branches, fenced copy-pasteable PR text, tagging every milestone after its PR merges, resolving `MILESTONES.md` conflicts by keeping both sides, reviewing a teammate's PR without pushing to it, the optional `Parallel work guide`, and noting the enabling commit is the last direct commit to `main`.
+- **Templates (`templates/TEAM.md`, `templates/MILESTONES.md`, `templates/AGENTS.md`).** Adds the three new one-line shared rules to `TEAM.md`, a commented Team Mode table variant (with `Depends on`, `Owner`, `Owned files / area`, `Branch`) to `MILESTONES.md`, and the short PR handoff rule to the coordinator bullet in `AGENTS.md`.
+- **README (`README.md`).** Adds a short note in the Team Mode section covering milestone tagging and never committing to a merged branch.
+- **Tests (`tests/test_scripts.py`).** Adds temp bare-repo git tests for merged-branch warnings, post-merge local commits, fresh/unmerged branches, untagged/missing-tag `done` milestones (including commented tables), non-git Team Mode folders, and unchanged solo-mode output.
+
 ## v1.9.0
 Multi-person Team Mode and Join Mode so two or more people can each run their own coordinator on the same repo without colliding on `HANDOFF.md` or `main`.
 

@@ -30,6 +30,9 @@ Full details: `docs/research/INDEX.md`. Key decisions: `docs/DECISIONS.md`.>
 - Branch naming: `<handle>/<milestone>-<slug>`. Never push or merge directly to `main`; use Pull Requests.
 - Run `git fetch origin` and check `git branch -r` before claiming a milestone or writing a prompt.
 - Only edit your own handoff file (`docs/handoffs/<handle>.md`).
+- Never commit to a branch whose PR is already merged; put post-merge handoffs on the next milestone's branch or a fresh `<handle>/handoff` branch from `main`.
+- Behind `main`? Merge `origin/main` into the branch; don't rebase a pushed branch.
+- Tag every milestone after its PR merges (`git tag -a <milestone-id> -m "<M>: <title>" <merge-commit>` and `git push origin <milestone-id>`), whoever owns it.
 
 ## Shared lessons
 - <Project-wide traps every teammate's coordinator should know.>

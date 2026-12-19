@@ -607,6 +607,175 @@ class DetectMode(Temp):
         self.assertIn("error", json.loads(out))
 
 
+class DetectModeTeamWarnings(Temp):
+    """Team Mode git warnings: merged current branch and untagged done milestones."""
+
+    def git_env(self) -> dict:
+        home = self.repo / ".fake-home"
+        home.mkdir(exist_ok=True)
+        return {
+            **os.environ,
+            "HOME": str(home),
+            "XDG_CONFIG_HOME": str(home / ".config"),
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "GIT_AUTHOR_NAME": "Test",
+            "GIT_AUTHOR_EMAIL": "test@example.com",
+            "GIT_COMMITTER_NAME": "Test",
+            "GIT_COMMITTER_EMAIL": "test@example.com",
+        }
+
+    def g(self, cwd: Path, *args: str) -> str:
+        r = subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True,
+                           encoding="utf-8", env=self.git_env())
+        return r.stdout.strip()
+
+    def init_with_origin(self) -> tuple[Path, Path]:
+        origin = self.repo / "origin.git"
+        work = self.repo / "work"
+        origin.mkdir()
+        work.mkdir()
+        self.g(origin, "init", "--bare", "-b", "main")
+        self.g(work, "init", "-b", "main")
+        self.g(work, "config", "user.name", "Test")
+        self.g(work, "config", "user.email", "test@example.com")
+        write(work, "docs/TEAM.md", "# Team\n")
+        write(work, "docs/handoffs/alice.md", "# Alice\n")
+        write(work, "docs/MILESTONES.md", """
+            # Milestones
+            | # | Milestone | Depends on | Owner | Owned files / area | Status | Branch | Tag |
+            |---|-----------|------------|-------|--------------------|--------|--------|-----|
+            | M1 | Setup | — | `alice` | `src/` | done | `alice/m1-setup` | `m1` |
+        """)
+        self.g(work, "add", "-A")
+        self.g(work, "commit", "-qm", "init")
+        self.g(work, "tag", "-a", "m1", "-m", "M1: Setup")
+        self.g(work, "remote", "add", "origin", str(origin))
+        self.g(work, "push", "-u", "origin", "main", "--tags")
+        return work, origin
+
+    def run_json(self, repo: Path) -> dict:
+        code, out = run("detect-mode.py", str(repo), "--json", cwd=repo, env=self.git_env())
+        self.assertEqual(code, 0, out)
+        return json.loads(out)
+
+    def run_text(self, repo: Path) -> str:
+        code, out = run("detect-mode.py", str(repo), cwd=repo, env=self.git_env())
+        self.assertEqual(code, 0, out)
+        return out
+
+    def test_merged_branch_warning_fires(self):
+        work, _ = self.init_with_origin()
+        self.g(work, "checkout", "-b", "alice/m2-feature")
+        write(work, "src/feature.txt", "hi\n")
+        self.g(work, "add", "-A")
+        self.g(work, "commit", "-qm", "feature")
+        self.g(work, "push", "-u", "origin", "alice/m2-feature")
+        # Simulate PR merge on main
+        self.g(work, "checkout", "main")
+        self.g(work, "merge", "--no-ff", "-qm", "Merge PR #1", "alice/m2-feature")
+        self.g(work, "push", "origin", "main")
+        # Switch back to the merged branch
+        self.g(work, "checkout", "alice/m2-feature")
+
+        r = self.run_json(work)
+        self.assertEqual(r["merged_branch"], "alice/m2-feature")
+        txt = self.run_text(work)
+        self.assertIn("alice/m2-feature", txt)
+        self.assertIn("handoff", txt.lower())
+
+    def test_merged_branch_warning_fires_after_extra_local_commit(self):
+        work, _ = self.init_with_origin()
+        self.g(work, "checkout", "-b", "alice/m2-feature")
+        write(work, "src/feature.txt", "hi\n")
+        self.g(work, "add", "-A")
+        self.g(work, "commit", "-qm", "feature")
+        self.g(work, "push", "-u", "origin", "alice/m2-feature")
+        self.g(work, "checkout", "main")
+        self.g(work, "merge", "--no-ff", "-qm", "Merge PR #1", "alice/m2-feature")
+        self.g(work, "push", "origin", "main")
+        self.g(work, "checkout", "alice/m2-feature")
+        write(work, "docs/handoffs/alice.md", "# Stray post-merge handoff\n")
+        self.g(work, "add", "-A")
+        self.g(work, "commit", "-qm", "stray handoff")
+
+        r = self.run_json(work)
+        self.assertEqual(r["merged_branch"], "alice/m2-feature")
+
+    def test_unmerged_and_fresh_branch_and_main_do_not_warn(self):
+        work, _ = self.init_with_origin()
+        self.assertIsNone(self.run_json(work)["merged_branch"])
+        self.assertNotIn("already merged", self.run_text(work).lower())
+
+        # Fresh branch at origin/main (no commits yet)
+        self.g(work, "checkout", "-b", "alice/m2-fresh")
+        self.assertIsNone(self.run_json(work)["merged_branch"])
+
+        # Active branch with unmerged commit
+        write(work, "src/wip.txt", "wip\n")
+        self.g(work, "add", "-A")
+        self.g(work, "commit", "-qm", "wip")
+        self.g(work, "push", "-u", "origin", "alice/m2-fresh")
+        self.assertIsNone(self.run_json(work)["merged_branch"])
+
+    def test_untagged_and_missing_tag_done_milestones(self):
+        work, _ = self.init_with_origin()
+        write(work, "docs/MILESTONES.md", """
+            # Milestones
+            <!-- Commented template table should be ignored:
+            | # | Milestone | Owner | Owned files / area | Status | Branch | Tag |
+            | M0 | Ignored | `bob` | `x/` | done | `bob/m0` | |
+            -->
+            | # | Milestone | Depends on | Owner | Owned files / area | Status | Branch | Tag |
+            |---|-----------|------------|-------|--------------------|--------|--------|-----|
+            | M1 | Setup | — | `alice` | `src/` | done | `alice/m1-setup` | `m1` |
+            | M2 | Core loop | M1 | `bob` | `src/core/` | done | `bob/m2-core` | |
+            | M3 | Menus | M1 | `alice` | `src/ui/` | done | `alice/m3-ui` | `m3` |
+            | M4 | Polish | M2 | `bob` | `src/vfx/` | in progress | `bob/m4-vfx` | |
+            | M5 | Release | M4 | `alice` | `docs/` | planned | | |
+        """)
+        r = self.run_json(work)
+        ids = [item["id"] for item in r["untagged_done"]]
+        self.assertEqual(ids, ["M2", "M3"])
+        self.assertEqual(r["untagged_done"][0]["reason"], "empty")
+        self.assertIsNone(r["untagged_done"][0]["tag"])
+        self.assertEqual(r["untagged_done"][1]["reason"], "missing")
+        self.assertEqual(r["untagged_done"][1]["tag"], "m3")
+
+        txt = self.run_text(work)
+        self.assertIn("M2", txt)
+        self.assertIn("M3", txt)
+        self.assertNotIn("M1", txt)
+        self.assertNotIn("M4", txt)
+        self.assertNotIn("M5", txt)
+        self.assertNotIn("M0", txt)
+        self.assertIn("git tag -a", txt)
+
+    def test_non_git_team_folder_has_no_crash_or_warnings(self):
+        write(self.repo, "docs/TEAM.md", "# Team\n")
+        write(self.repo, "docs/handoffs/alice.md", "# Alice\n")
+        write(self.repo, "docs/MILESTONES.md", """
+            # Milestones
+            | # | Milestone | Owner | Owned files / area | Status | Branch | Tag |
+            |---|-----------|-------|--------------------|--------|--------|-----|
+            | M1 | Setup | `alice` | `src/` | done | `alice/m1` | |
+        """)
+        r = self.run_json(self.repo)
+        self.assertTrue(r["team_mode"])
+        self.assertIsNone(r["merged_branch"])
+        self.assertEqual(r["untagged_done"], [])
+        txt = self.run_text(self.repo)
+        self.assertNotIn("Warning:", txt)
+
+    def test_solo_mode_output_unchanged(self):
+        work = self.repo / "solo"
+        work.mkdir()
+        write(work, "docs/HANDOFF.md", "# Handoff\n")
+        r = self.run_json(work)
+        self.assertFalse(r["team_mode"])
+        self.assertNotIn("merged_branch", r)
+        self.assertNotIn("untagged_done", r)
+
+
 # ---------------------------------------------------------------- scripts/install.py
 class Installer(Temp):
     def test_local_install_bundles_templates(self):

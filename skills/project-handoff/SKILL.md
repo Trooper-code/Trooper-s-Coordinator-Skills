@@ -100,8 +100,10 @@ Starter templates: `templates/` in https://github.com/Trooper-code/Trooper-s-Coo
    read-modify-write that keeps them (CRLF stays CRLF, LF stays LF). Never re-type a file from tool output. Do each
    file's edits in one script (anchor on section headings, assert each anchor exists), not many small edits.
 
-7. **Commit** each repo separately with a clear message and the project's git identity. If git fails on `.lock`
-   files, ask for delete permission on the repo folder. Docs-only changes don't need the full test suite.
+7. **Commit** each repo separately with a clear message and the project's git identity. In **Team Mode**, before
+   committing a handoff, check the current branch isn't already merged (`git branch -r --merged origin/main`); if it is,
+   use the next milestone's branch or a fresh `<handle>/handoff` branch from `main`, and push it. If git fails on
+   `.lock` files, ask for delete permission on the repo folder. Docs-only changes don't need the full test suite.
 
 8. **Tell the user, briefly** (a few lines, not a recap of the session):
    - what was recorded and where (commit hashes);
