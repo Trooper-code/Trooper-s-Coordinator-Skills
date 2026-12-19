@@ -338,7 +338,8 @@ Working with a friend where each person runs their own Antigravity coordinator? 
   `docs/TEAM.md`, sets up the pre-commit hook, creates their handoff file, and lists unclaimed milestones.
 - **Collision-free Git:** namespaced branches (`<handle>/<milestone>-<slug>`), prompts committed on feature branches,
   `git fetch` before planning, PR-only merges to `main`, and `.gitattributes` (`merge=union` for `INDEX.md` and
-  `CHANGELOG.md`). Solo projects stay unchanged.
+  `CHANGELOG.md`). Never commit to a merged branch (use the next milestone branch or `<handle>/handoff`), and tag
+  every milestone after its PR merges whoever owns it. Solo projects stay unchanged.
 
 ### Copyright guard
 

@@ -8,6 +8,8 @@
 - **Acting as Coordinator** (running `agent-coordinator` or `project-handoff`, planning milestones, dispatching
   workers, reviewing branches, updating `docs/HANDOFF.md` / `docs/MILESTONES.md`, merging or tagging): **you own the
   coordinator files and review/merge workflow — ignore the worker-only restrictions below.**
+  - **PR handoff rule:** whenever a branch is ready for a PR, give the user a copy-pasteable PR title and Markdown
+    description in a fenced code block (summary, what changed, test evidence, file ownership/conflict notes).
 - **Acting as Worker** (executing a prompt in `docs/prompts/`, or spawned as a worker subagent / swarm member):
   follow every rule below, and **do not** load `agent-coordinator` or `project-handoff`.
 
